@@ -219,6 +219,12 @@ assert _slot["bg"] == {"color": "#808080", "tol": 30, "hole": 5}
 _lib.add("hot_clear_evening", _b2.getvalue())                                          # a transparent upload keeps no original
 assert "orig" not in _lib.listing()["slots"]["hot_clear_evening"] and _lib.original("hot_clear_evening") is None
 _lib.delete("mild_clear_afternoon"); assert _lib.original("mild_clear_afternoon") is None
+assert images._clean_bg({"keep": [[10.4, 20.6, 30], [-5, 0, 2]]})["keep"] == [[10, 21, 30], [-5, 0, 2]]      # protected circles
+_bad = [[1, 2], [1, 2, 0], [1, 2, float("nan")], [1, 2, float("inf")], [1, "2", 3], [True, 2, 3], "x", None]
+assert "keep" not in images._clean_bg({"keep": _bad}) and "keep" not in images._clean_bg({"keep": "all"}) and "keep" not in images._clean_bg({})
+assert len(images._clean_bg({"keep": [[1, 1, 5]] * 500})["keep"]) == images.MAX_KEEP
+assert images._clean_bg({"keep": [[1e12, -1e12, 1e12]]})["keep"] == [[9000, -9000, 9000]]
+assert images._clean_bg({"tol": float("inf")})["tol"] == 50
 _sh.rmtree(_root, ignore_errors=True)
 print("  ok   originals kept outside the served folder, settings stored, removed on delete")
 print("ALL OK")

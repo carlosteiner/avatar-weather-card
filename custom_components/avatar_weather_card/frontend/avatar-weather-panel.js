@@ -1,9 +1,9 @@
 // Avatar Weather Card - admin panel: settings, prompts, images.
-import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.4";
-import { detectColor, isOpaque, cutBackground, hex, rgb } from "./bgcut.js?v=0.3.4";
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, MUSIC_TEMPS } from "./selector.js?v=0.3.4";
-import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.4";
-const VER = "0.3.4";
+import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.14";
+import { detectColor, isOpaque, cutBackground, keepCircles, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.14";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, MUSIC_TEMPS } from "./selector.js?v=0.3.14";
+import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.14";
+const VER = "0.3.14";
 // The cells of the Images grid (2026-11-08 reduction): 5 temperatures x 4 skies x 5 moments, snow only when cold, no cloudy at night,
 // the same cells on the weekend; music: 3 temperatures x 5 moments x weekday/weekend; special days: <id>_<moment>.
 // The finer names (freezing, heatwave, fog, wind, storm, hail, sleet, snowstorm, midday, goldenhour, lateevening) are still valid
@@ -228,7 +228,8 @@ class AvatarWeatherPanel extends HTMLElement {
         .gcount { opacity:.7; font-size:13px } .gintro { font-size:13px; opacity:.8 } .gbody { padding-bottom:12px } .covinfo { font-size:13px; min-height:18px }
         ul.slots { list-style:none; padding:0; margin:10px 0 0 } li.slot { display:flex; align-items:center; gap:12px; padding:6px 0; border-top:1px solid var(--divider-color) } li.slot .thumb img { height:84px; width:60px; object-fit:contain; background:repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 50%/14px 14px; border-radius:6px }
         li.slot .meta { flex:1 } li.slot .cond { margin:2px 0; font-size:13px; opacity:.8 } .chip { font-size:11px; padding:2px 8px; border-radius:999px } .c-done { background:#2e8b5733; color:#2e8b57 }
-        summary { cursor:pointer; padding:6px 0 } details label { display:inline-block; margin:4px 14px 4px 0 }
+        summary { cursor:pointer; padding:6px 0 } details.cov label { display:inline-block; margin:4px 14px 4px 0 }
+        details.psec { margin:22px 0 0; max-width:900px } details.psec > summary { padding:6px 0 } details.psec > summary h2 { display:inline; margin:0 }
         .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; margin-top:10px }
         .card { background:var(--card-background-color); border-radius:10px; padding:6px; text-align:center; font-size:11px; word-break:break-all }
         img[data-asrc*="/avatar_weather_card/image/"] { cursor:zoom-in }
@@ -382,8 +383,9 @@ class AvatarWeatherPanel extends HTMLElement {
         this._hass.callWS({ type: "avatar_weather_card/series_catalog" }),
         this._hass.callWS({ type: "avatar_weather_card/backups_list" }),
       ]);
-    } catch (e) { box.innerHTML = `<h2>Picture sets</h2><p class="err">${esc2(e.message || "Could not read the picture sets")} (the integration may need updating and a restart)</p>`; return; }
+    } catch (e) { box.innerHTML = `<p class="err">${esc2(e.message || "Could not read the picture sets")} (the integration may need updating and a restart)</p>`; return; }
     const sets = sl.sets, active = sl.active, byId = Object.fromEntries(sets.map((x) => [x.id, x]));
+    const nameOf0 = (id) => (byId[id] ? byId[id].name : id);
     const edit = this._setEdit && byId[this._setEdit] ? this._setEdit : null;
     const field = (k, label, v, w) => `<label style="display:block;margin:0 0 6px">${label}<br><input data-s-f="${k}" value="${esc2(v)}" style="width:min(${w || 420}px,100%)"></label>`;
     const rows = sets.map((x) => {
@@ -414,27 +416,37 @@ class AvatarWeatherPanel extends HTMLElement {
         <b>${esc2(b.name || b.reason || "Backup")}</b> ${b.damaged ? `<span class="err">damaged</span>` : `<small>${esc2(new Date(b.created * 1000).toLocaleString())} · set “${esc2(b.set_name || b.set)}” · ${b.count} pictures · ${mb(b.bytes)}</small>`}
         ${b.description ? `<div class="h">${esc2(b.description)}</div>` : ""}${b.name && b.reason && b.reason !== "manual backup" ? `<div><small>${esc2(b.reason)}</small></div>` : ""}
         <p style="margin:8px 0 0">${b.damaged ? "" : `${byId[b.set] || b.set ? `<button data-s-br="${esc2(b.id)}" data-set="${esc2(b.set)}" data-n="${b.count}">Restore</button> ` : ""}<button class="${b.set ? "s" : ""}" data-s-brn="${esc2(b.id)}">Restore as a new set</button> `}<button class="s" data-s-bdl="${esc2(b.id)}">Download</button> <button class="s" data-s-bd="${esc2(b.id)}">Delete</button></p></div>`);
-    box.innerHTML = `<h2>Picture sets</h2>
+    // the three long lists are collapsible, closed by default; what the user opened stays open when the box is redrawn
+    const open = (this._setsOpen = this._setsOpen || {});
+    const sec = (key, title, note, body) => `<details class="ssec" data-sec="${key}" ${open[key] ? "open" : ""}>
+        <summary><h3>${title}</h3>${note ? ` <small class="h">${note}</small>` : ""}</summary>${body}</details>`;
+    const nUpd = (cat.catalog || []).filter((c) => byId[c.id] && c.version && byId[c.id].version !== c.version).length;
+    const nBak = (Array.isArray(bk) ? bk : bk.backups || []).length;
+    box.innerHTML = `<style>
+        details.ssec { margin:14px 0 0 } details.ssec label { margin:0 } details.ssec > summary { padding:4px 0 } details.ssec > summary h3 { display:inline; margin:0; font-size:1.1em }
+      </style>
+      ${sec("sets", "Your sets", `${sets.length} · active: <b>${esc2(nameOf0(active))}</b>`, `
       <p class="h">You can keep several sets of pictures (different characters or styles). The <b>active</b> set (radio button) is the one you see and edit in the <b>Images</b> tab.
         The cards use the active set too, unless you pick another set in the card's own settings: so every card can show a different character.</p>
       ${rows.join("")}
       <p><button id="s-new">New empty set</button> <button class="s" id="s-imp">Import a zip…</button><input type="file" id="s-file" accept=".zip,application/zip" hidden></p>
-      <div id="s-newform" hidden style="${panel}">${field("name", "Name of the new set", "", 360)}<p style="margin:0"><button id="s-create">Create</button> <button class="s" id="s-cancel">Cancel</button></p></div>
+      <div id="s-newform" hidden style="${panel}">${field("name", "Name of the new set", "", 360)}<p style="margin:0"><button id="s-create">Create</button> <button class="s" id="s-cancel">Cancel</button></p></div>`)}
       <div id="smsg" class="h"></div>
 
-      <h3 style="margin:16px 0 2px">Get more sets</h3>
+      ${sec("more", "Get more sets", cat.error ? "catalog not available" : `${(cat.catalog || []).length} in the catalog${nUpd ? ` · <b>${nUpd} update${nUpd > 1 ? "s" : ""} available</b>` : ""}`, `
       <p class="h">Sets from the catalog are installed <b>as new sets</b>: your other sets are never touched. If you already have that set, you can update it (its pictures are replaced, with an optional backup).</p>
-      ${cat.error ? `<p class="err">Could not load the catalog (${esc2(cat.error)}). You can still import a zip with the button above.</p>` : ""}
-      ${items.join("")}${!items.length && !cat.error ? `<p class="h">The catalog has no sets yet.</p>` : ""}
+      ${cat.error ? `<p class="err">Could not load the catalog (${esc2(cat.error)}). You can still import a zip with the button in Your sets.</p>` : ""}
+      ${items.join("")}${!items.length && !cat.error ? `<p class="h">The catalog has no sets yet.</p>` : ""}`)}
 
-      <h3 style="margin:16px 0 2px">Backups</h3>
+      ${sec("bak", "Backups", nBak ? `${nBak}` : "none yet", `
       <p class="h">A backup is a copy of one set's pictures, kept on Home Assistant (up to 20). <b>Restore</b> brings back the pictures and the prompts of the set it was taken from (or recreates the set if you deleted it); if that set still exists you are asked first, because it is overwritten. <b>Restore as a new set</b> adds the backup as a separate set (unless a set with the same name exists: then you are asked to overwrite it). Backups made before sets existed can only be restored as a new set.</p>
-      ${baks.join("") || `<p class="h">No backups yet.</p>`}
+      ${baks.join("") || `<p class="h">No backups yet.</p>`}`)}
 
-      <h3 style="margin:16px 0 2px">Share a set</h3>
+      ${sec("share", "Share a set", "", `
       <p class="h">1. Fill in <i>Rename / details</i> (name, author, <b>licence</b>, credits: say which models made the pictures).
         2. <i>Export zip</i>. 3. Send the zip to the images repository: <a href="${esc2(this._imagesRepoUrl())}" target="_blank" rel="noopener">${esc2(this._imagesRepoUrl())}</a> (open a pull request adding it, or an issue with the zip attached).
-        Only share pictures you are allowed to share under the licence you wrote.</p>`;
+        Only share pictures you are allowed to share under the licence you wrote.</p>`)}`;
+    box.querySelectorAll("details.ssec").forEach((d) => d.addEventListener("toggle", () => { open[d.dataset.sec] = d.open; }));
     const msgEl = box.querySelector("#smsg"), nameOf = (id) => (byId[id] ? byId[id].name : id);
     const msg = (t, bad) => { msgEl.className = bad ? "err" : "h"; msgEl.textContent = t; };
     const lock = (on) => box.querySelectorAll("button, input").forEach((b) => (b.disabled = on));
@@ -714,7 +726,7 @@ class AvatarWeatherPanel extends HTMLElement {
       if (t) send(files, t.dataset.n || (st.sel && st.sel.nm), t.closest("[data-sec]") ? t.closest("[data-sec]").dataset.sec : null); else send(files, null, null);
     };
 
-    // ---- background editor: original and result side by side, colour / tolerance / gap size, saved as a new transparent picture
+    // ---- background editor: original and result side by side, colour / tolerance / gap size / protected circles, saved as a new transparent picture
     const openBg = async (n, hostEl, done) => {
       const host = hostEl || r.querySelector("#bged"); if (!host) return;
       host.innerHTML = `<p class="h">Loading…</p>`;
@@ -726,6 +738,9 @@ class AvatarWeatherPanel extends HTMLElement {
       } catch (e) { host.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
       const px = await decode(orig), saved = (slots[n] || {}).bg || {}, det = detectColor(px.data, px.w, px.h);
       let col = rgb(saved.color) || det.color, tol = Number.isFinite(saved.tol) ? saved.tol : 50, hole = Number.isFinite(saved.hole) ? saved.hole : 15, last = null, timer = null;
+      // protected circles [x, y, radius] in picture pixels: nothing inside them is removed. `pending` is the one being drawn.
+      const keep = (Array.isArray(saved.keep) ? saved.keep : []).filter((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)).map((c) => [...c]);
+      let base = null, dirty = true, pending = null, keyHeld = false, buttonOn = false, swallow = false, frame = 0;
       const checker = "repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 50%/14px 14px";
       host.innerHTML = `<div style="margin:10px 0;padding:10px 12px;border:1px solid var(--divider-color);border-radius:10px">
         <b>Background of <code>${esc(n)}</code></b>
@@ -737,15 +752,29 @@ class AvatarWeatherPanel extends HTMLElement {
         <p style="margin:6px 0">Colour <input type="color" id="bgc"> <code id="bgch"></code> <button class="s" id="bgauto" type="button">Detect</button></p>
         <p style="margin:6px 0">Tolerance <input type="range" id="bgt" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bgtv"></b> <span class="h">how close to the colour still counts as background</span></p>
         <p style="margin:6px 0">Gap size <input type="range" id="bgh" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bghv"></b> <span class="h">how wide a closed gap (between legs, arms) must be to be removed; 0 = all</span></p>
+        <p style="margin:6px 0">Protect <button class="s" id="bgkb" type="button" aria-pressed="false">Protect area</button> <button class="s" id="bgku" type="button">Undo last</button> <button class="s" id="bgkc" type="button">Remove all</button> <b id="bgkn"></b> <span class="h">nothing inside a circle is removed, background included. Hold P, click the centre, move, click again; or press <i>Protect area</i> and drag from the centre outwards. Esc cancels the circle being drawn.</span></p>
         <p class="err" id="bgwarn" hidden>The ground reaches both sides of the picture: it will not be centred. Crop it to a small patch under the feet.</p>
         <p style="margin:8px 0 0"><button id="bgsave" type="button">Save</button> <button class="s" id="bgclose" type="button">Close</button><span id="bgmsg" style="margin-left:10px"></span></p></div>`;
       const q = (id) => host.querySelector("#" + id), co = q("bgo"), cr = q("bgr");
       co.width = cr.width = px.w; co.height = cr.height = px.h; co.getContext("2d").drawImage(px.canvas, 0, 0);
       const draw = () => {
         q("bgc").value = hex(col); q("bgch").textContent = hex(col); q("bgt").value = tol; q("bgtv").textContent = tol; q("bgh").value = hole; q("bghv").textContent = hole;
-        clearTimeout(timer);
-        timer = setTimeout(() => { last = cutBackground(px.data, px.w, px.h, col, tol, hole); cr.getContext("2d").putImageData(new ImageData(last.data, px.w, px.h), 0, 0); q("bgwarn").hidden = !last.ground; }, 40);
+        clearTimeout(timer); dirty = true;
+        timer = setTimeout(() => { compute(); paint(); }, 40);
       };
+      // the cut is slow, the circles are fast: the cut is kept in `base` and the circles are put on a copy of it
+      const compute = () => { base = cutBackground(px.data, px.w, px.h, col, tol, hole); dirty = false; };
+      const paint = () => {
+        cancelAnimationFrame(frame); frame = 0;
+        if (!base) return;
+        const circles = pending && pending.r >= 1 ? [...keep, [pending.cx, pending.cy, pending.r]] : keep;
+        const data = circles.length ? base.data.slice() : base.data;
+        keepCircles(data, px.data, px.w, px.h, circles);
+        last = { data, ground: circles.length ? groundOnBothSides(data, px.w, px.h) : base.ground };
+        cr.getContext("2d").putImageData(new ImageData(last.data, px.w, px.h), 0, 0); q("bgwarn").hidden = !last.ground;
+        outline();
+      };
+      const paintSoon = () => { if (!frame) frame = requestAnimationFrame(paint); };
       // zoom: one shared state for both pictures, so the original and the result always show the same part
       const bz = { s: 1, x: 0, y: 0 }, vps = [...host.querySelectorAll(".bgv")], cvs = [co, cr]; let dragged = false;
       const bzApply = () => {
@@ -753,6 +782,55 @@ class AvatarWeatherPanel extends HTMLElement {
         if (bz.s <= 1.001) { bz.s = 1; bz.x = 0; bz.y = 0; } else { const mx = (w * bz.s - w) / 2, my = (h * bz.s - h) / 2; bz.x = Math.max(-mx, Math.min(mx, bz.x)); bz.y = Math.max(-my, Math.min(my, bz.y)); }
         cvs.forEach((c) => { c.style.transformOrigin = "center"; c.style.transform = bz.s === 1 ? "" : `translate(${bz.x}px, ${bz.y}px) scale(${bz.s})`; });
         q("bgz1").textContent = Math.round(bz.s * 100) + "%";
+        outline();
+      };
+      // the circle outlines: one drawing over each picture, moved and zoomed with it. On the result they show only while protecting.
+      const protecting = () => keyHeld || buttonOn;
+      const outline = () => {
+        const list = pending ? [...keep, [pending.cx, pending.cy, Math.max(1, pending.r)]] : keep;
+        overlays.forEach((svg, i) => {
+          const c = cvs[i];
+          Object.assign(svg.style, { left: c.offsetLeft + "px", top: c.offsetTop + "px", width: c.offsetWidth + "px", height: c.offsetHeight + "px", transformOrigin: "center", transform: c.style.transform });
+          const ring = (x, y, rad, colour, dash) => `<circle cx="${x}" cy="${y}" r="${rad}" fill="none" stroke="${colour}" stroke-width="${(dash ? 1.5 : 3) / bz.s}" ${dash ? `stroke-dasharray="${5 / bz.s} ${4 / bz.s}"` : ""} vector-effect="non-scaling-stroke"/>`;
+          svg.innerHTML = i === 0 || protecting() || pending ? list.map(([x, y, rad]) => ring(x, y, rad, "#fff", false) + ring(x, y, rad, "#e0007a", true)).join("") : "";
+        });
+        q("bgkn").textContent = keep.length ? `${keep.length} ${keep.length === 1 ? "circle" : "circles"}` : "";
+        q("bgku").disabled = q("bgkc").disabled = !keep.length;
+      };
+      const mode = () => {
+        q("bgkb").classList.toggle("s", !buttonOn); q("bgkb").setAttribute("aria-pressed", String(buttonOn));
+        cr.style.cursor = protecting() ? "crosshair" : "";
+        outline();
+      };
+      // a circle: the first press sets the centre; the radius follows the pointer until the drag ends or until a second click
+      const inPicture = (e, c) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * px.w / b.width, (e.clientY - b.top) * px.h / b.height]; };
+      const radiusTo = (e) => { const [x, y] = inPicture(e, pending.canvas); pending.r = Math.hypot(x - pending.cx, y - pending.cy); };
+      const finishCircle = () => { if (pending.r >= 2 && keep.length < 100) keep.push([Math.round(pending.cx), Math.round(pending.cy), Math.round(pending.r)]); pending = null; paint(); };
+      const cancelCircle = () => { pending = null; paint(); };
+      const circleDown = (e, vp) => {
+        if (pending && pending.down && e.pointerType === "touch" && e.pointerId !== pending.pid) {   // a second finger: it is a pinch, not a circle
+          ptr.set(pending.pid, { x: pending.x, y: pending.y, x0: pending.x, y0: pending.y }); cancelCircle(); return false;
+        }
+        if (e.button !== 0 || (!pending && !protecting())) return false;
+        const canvas = vp.querySelector("canvas");
+        if (!pending) { const [cx, cy] = inPicture(e, canvas); pending = { cx, cy, r: 0, canvas, first: true, sx: e.clientX, sy: e.clientY }; }
+        else { pending.first = false; radiusTo(e); }
+        Object.assign(pending, { down: true, pid: e.pointerId, x: e.clientX, y: e.clientY });
+        try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        paintSoon(); return true;
+      };
+      const circleMove = (e) => {
+        if (!pending) return false;
+        if (pending.down && e.pointerId !== pending.pid) return true;
+        pending.x = e.clientX; pending.y = e.clientY; radiusTo(e); paintSoon(); return true;
+      };
+      const circleUp = (e) => {
+        if (!pending || !pending.down || e.pointerId !== pending.pid) return false;
+        pending.down = false;
+        if (e.type === "pointercancel") { cancelCircle(); return true; }
+        radiusTo(e);
+        if (!pending.first || Math.hypot(e.clientX - pending.sx, e.clientY - pending.sy) > 4) finishCircle();   // otherwise: wait for the second click
+        return true;
       };
       const bzAt = (f, cx, cy, vp) => {
         const b = vp.getBoundingClientRect(), px = cx - (b.left + b.width / 2), py = cy - (b.top + b.height / 2), s2 = Math.max(1, Math.min(10, bz.s * f)), k = s2 / bz.s;
@@ -761,37 +839,65 @@ class AvatarWeatherPanel extends HTMLElement {
       const bzMid = (f) => { const b = vps[0].getBoundingClientRect(); bzAt(f, b.left + b.width / 2, b.top + b.height / 2, vps[0]); };
       q("bgzi").onclick = () => bzMid(1.5); q("bgzo").onclick = () => bzMid(1 / 1.5); q("bgz1").onclick = () => { bz.s = 1; bzApply(); };
       const ptr = new Map(); let pinch = 0;
+      const overlays = vps.map((vp) => {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", `0 0 ${px.w} ${px.h}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "position:absolute;pointer-events:none;overflow:visible";
+        vp.style.position = "relative"; vp.appendChild(svg); return svg;
+      });
       vps.forEach((vp) => {
         vp.addEventListener("wheel", (e) => { e.preventDefault(); bzAt(e.deltaY < 0 ? 1.25 : 1 / 1.25, e.clientX, e.clientY, vp); }, { passive: false });
-        vp.addEventListener("pointerdown", (e) => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); dragged = false; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+        vp.addEventListener("pointerdown", (e) => { swallow = circleDown(e, vp); if (swallow) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); dragged = false; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
         vp.addEventListener("pointermove", (e) => {
+          if (circleMove(e)) return;
           const o = ptr.get(e.pointerId); if (!o) return;
           if (ptr.size === 2) { o.x = e.clientX; o.y = e.clientY; const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) bzAt(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2, vp); pinch = d; dragged = true; return; }
           const dx = e.clientX - o.x, dy = e.clientY - o.y; o.x = e.clientX; o.y = e.clientY;
           if (Math.hypot(e.clientX - o.x0, e.clientY - o.y0) > 4) dragged = true;
           if (bz.s > 1 && dragged) { bz.x += dx; bz.y += dy; bzApply(); try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } }
         });
-        const up = (e) => { ptr.delete(e.pointerId); pinch = 0; setTimeout(() => { dragged = false; }, 0); };
+        const up = (e) => { if (circleUp(e)) return; ptr.delete(e.pointerId); pinch = 0; setTimeout(() => { dragged = false; }, 0); };
         vp.addEventListener("pointerup", up); vp.addEventListener("pointercancel", up);
       });
       q("bgc").oninput = (e) => { col = rgb(e.target.value) || col; draw(); };
       q("bgt").oninput = (e) => { tol = +e.target.value; draw(); };
       q("bgh").oninput = (e) => { hole = +e.target.value; draw(); };
       q("bgauto").onclick = () => { col = det.color; draw(); };
-      co.onclick = (e) => { if (dragged) return; const b = co.getBoundingClientRect(), x = Math.min(px.w - 1, Math.max(0, Math.floor((e.clientX - b.left) * px.w / b.width))), y = Math.min(px.h - 1, Math.max(0, Math.floor((e.clientY - b.top) * px.h / b.height))), i = (y * px.w + x) * 4; col = [px.data[i], px.data[i + 1], px.data[i + 2]]; draw(); };
-      q("bgclose").onclick = () => { clearTimeout(timer); host.innerHTML = ""; if (done) done("close"); };
+      q("bgkb").onclick = () => { buttonOn = !buttonOn; if (!buttonOn) pending = null; mode(); paint(); };
+      q("bgku").onclick = () => { keep.pop(); cancelCircle(); };
+      q("bgkc").onclick = () => { keep.length = 0; cancelCircle(); };
+      // the P key and Esc: listened on the window while this editor is on screen
+      const keys = new AbortController(), box = host.firstElementChild;
+      const onScreen = () => { if (!box.isConnected) { keys.abort(); return false; } return box.getClientRects().length > 0; };
+      window.addEventListener("keydown", (e) => {
+        if (!onScreen()) return;
+        if (e.key === "Escape" && pending) { e.preventDefault(); e.stopPropagation(); cancelCircle(); return; }
+        if ((e.key !== "p" && e.key !== "P") || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.composedPath()[0];
+        if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(range|color|radio|checkbox|button|file)$/.test(t.type)))) return;
+        if (!keyHeld) { keyHeld = true; mode(); }
+      }, { signal: keys.signal });
+      const release = () => { if (keyHeld) { keyHeld = false; mode(); } };
+      window.addEventListener("keyup", (e) => { if (onScreen() && (e.key === "p" || e.key === "P")) release(); }, { signal: keys.signal });
+      window.addEventListener("blur", () => { if (onScreen()) release(); }, { signal: keys.signal });
+      window.addEventListener("resize", () => { if (onScreen()) outline(); }, { signal: keys.signal });
+      co.onclick = (e) => { if (swallow || dragged) return; const b = co.getBoundingClientRect(), x = Math.min(px.w - 1, Math.max(0, Math.floor((e.clientX - b.left) * px.w / b.width))), y = Math.min(px.h - 1, Math.max(0, Math.floor((e.clientY - b.top) * px.h / b.height))), i = (y * px.w + x) * 4; col = [px.data[i], px.data[i + 1], px.data[i + 2]]; draw(); };
+      q("bgclose").onclick = () => { clearTimeout(timer); keys.abort(); host.innerHTML = ""; if (done) done("close"); };
       q("bgsave").onclick = async () => {
         const m = q("bgmsg"); m.className = ""; m.textContent = "Saving…";
         try {
-          if (!last) last = cutBackground(px.data, px.w, px.h, col, tol, hole);
+          clearTimeout(timer); pending = null;      // a circle not finished yet is not saved
+          if (dirty) compute();
+          paint();
           const fd = new FormData(); fd.append("name", n); if (lib.set) fd.append("set", lib.set);
-          fd.append("file", await pngOf(last.data, px.w, px.h), `${n}.png`); fd.append("original", orig); fd.append("params", JSON.stringify({ color: hex(col), tol, hole }));
+          fd.append("file", await pngOf(last.data, px.w, px.h), `${n}.png`); fd.append("original", orig); fd.append("params", JSON.stringify({ color: hex(col), tol, hole, keep }));
           const resp = await fetch("/api/avatar_weather_card/upload", { method: "POST", headers: { Authorization: `Bearer ${this._hass.auth.data.access_token}` }, body: fd });
           const j = await resp.json(); if (!resp.ok) throw new Error(j.message || `HTTP ${resp.status}`);
           this._renderImages();
-          if (done) { clearTimeout(timer); host.innerHTML = ""; done("saved"); }
+          if (done) { clearTimeout(timer); keys.abort(); host.innerHTML = ""; done("saved"); }
         } catch (e) { m.className = "err"; m.textContent = e.message || "Error"; }
       };
+      mode();
       draw();
     };
 
@@ -853,11 +959,15 @@ class AvatarWeatherPanel extends HTMLElement {
 
   _renderSettings() {
     const c = this._cfg;
+    this._psecOpen = this._psecOpen || {};   // the sections are closed by default; one the user opened stays open across redraws
     const weather = this._ids("weather"), cals = this._ids("calendar");
     const name = (e) => `${esc(this._hass.states[e]?.attributes.friendly_name || e)} <small>${esc(e)}</small>`;
     this.shadowRoot.getElementById("body").innerHTML = `
-        <div id="sets"><h2>Picture sets</h2><p class="h">Loading…</p></div>
-        <h2>Weather sources</h2>
+        <details class="psec" data-psec="sets" ${this._psecOpen['sets'] ? "open" : ""}><summary><h2>Picture sets</h2></summary>
+        <div id="sets"><p class="h">Loading…</p></div>
+        </details>
+
+        <details class="psec" data-psec="weather" ${this._psecOpen['weather'] ? "open" : ""}><summary><h2>Weather sources</h2></summary>
         <p class="h">Tick the weather entities to use and give each a weight: temperature, humidity and wind are averaged with these weights, and the sky condition is the one with the highest total weight.</p>
         <table id="wt"><tr><td></td><td><small>entity</small></td><td><small>now</small></td><td><small>weight</small></td></tr>
         ${weather.map((e) => { const src = c.weather_sources.find((x) => x.entity === e); const st = this._hass.states[e]; const a = st.attributes || {};
@@ -867,24 +977,27 @@ class AvatarWeatherPanel extends HTMLElement {
         </table>
         ${weather.length ? "" : "<p class='h'>No weather entities found.</p>"}
         <div id="result" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--card-background-color)"></div>
+        </details>
 
-        <h2>Public holidays</h2>
+        <details class="psec" data-psec="holidays" ${this._psecOpen['holidays'] ? "open" : ""}><summary><h2>Public holidays</h2></summary>
         <p class="h">Holiday calendar (HA "Holiday" integration). Holidays use the weekend look.</p>
         <select id="cal"><option value="">— none —</option>${cals.map((e) => `<option value="${esc(e)}" ${c.holiday_calendar === e ? "selected" : ""}>${esc(this._hass.states[e]?.attributes.friendly_name || e)} (${esc(e)})</option>`).join("")}</select>
         <div id="hol" style="margin-top:8px"></div>
         <p class="h" style="margin-top:12px">Extra holidays (local feasts), one per line: MM-DD (every year) or YYYY-MM-DD.</p>
         <textarea id="extra">${esc(c.extra_holidays.join("\n"))}</textarea>
         <div id="extrainfo" class="h" style="margin-top:4px"></div>
+        </details>
 
-        <h2>Special days</h2>
+        <details class="psec" data-psec="special" ${this._psecOpen['special'] ? "open" : ""}><summary><h2>Special days</h2></summary>
         <p class="h">Dates as MM-DD or "MM-DD HH:MM". The id is the picture-name prefix (e.g. halloween_morning). The first matching row wins.</p>
         <table id="sd"><tr><td><small>id</small></td><td><small>start</small></td><td><small>end</small></td><td></td><td><small>pictures</small></td></tr>
           ${c.special_days.map((d, i) => `<tr><td><input data-k="id" data-i="${i}" value="${esc(d.id)}" size="14"></td><td><input data-k="start" data-i="${i}" value="${esc(d.start)}" size="12"></td><td><input data-k="end" data-i="${i}" value="${esc(d.end)}" size="12"></td><td><button class="s" data-up="${i}" ${i === 0 ? "disabled" : ""} title="Move up">▲</button> <button class="s" data-down="${i}" ${i === c.special_days.length - 1 ? "disabled" : ""} title="Move down">▼</button> <button class="s" data-del="${i}">✕</button></td><td class="sdinfo" data-i="${i}"></td></tr>`).join("")}
         </table>
         <div id="sdwarn" style="margin:6px 0"></div>
         <p><button class="s" id="add">+ Add special day</button></p>
+        </details>
 
-        <h2>Thresholds and times of day</h2>
+        <details class="psec" data-psec="thresholds" ${this._psecOpen['thresholds'] ? "open" : ""}><summary><h2>Thresholds and options</h2></summary>
         <p class="h">These decide which picture is wanted. There are five temperature bands (°C) and they pick the outfit. Humidity does not change the picture. The music pictures use only three temperatures: cold (with chilly), mild, hot (with warm). The sky is clear, cloudy, rain or snow: fog, wind and a windy condition count as cloudy, storms and hail as rain, sleet and snowstorms as snow.</p>
         <table id="tb" style="width:auto">
           ${(() => {
@@ -898,7 +1011,9 @@ class AvatarWeatherPanel extends HTMLElement {
         <p style="margin:10px 0 2px">
         <label><input type="checkbox" data-op="weekend_looks" ${c.options.weekend_looks ? "checked" : ""}> Use the weekend look on weekends and holidays</label>
         <label>Alternate pictures (_1, _2…) change every <input type="number" min="1" max="1440" style="width:64px" data-op="rotate_minutes" value="${c.options.rotate_minutes}"> minutes</label></p>
-        <h2>Times of day</h2>
+        </details>
+
+        <details class="psec" data-psec="times" ${this._psecOpen['times'] ? "open" : ""}><summary><h2>Times of day</h2></summary>
         <p class="h">Sun entity: <select data-opsel="sun_entity">${this._ids("sun").map((e) => `<option value="${esc(e)}" ${c.options.sun_entity === e ? "selected" : ""}>${esc(e)}</option>`).join("") || `<option value="sun.sun">sun.sun</option>`}</select>
           <small>(if it is missing the first sun.* entity is used)</small></p>
         <p class="h">The evening follows the real sunset (plus the delay set below). The afternoon picture also covers the golden hour, the evening picture also covers the late evening, and the morning picture runs until the afternoon starts (midday is part of it).</p>
@@ -911,9 +1026,10 @@ class AvatarWeatherPanel extends HTMLElement {
           ${[["EARLYMORNING", "Early morning"], ["MORNING", "Morning (and midday)"], ["AFTERNOON", "Afternoon (and golden hour)"], ["EVENING", "Evening (and late evening)"], ["NIGHT", "Night"]].map(([k, lbl]) => `<tr><td>${lbl}</td><td><input type="time" data-mo="${k}" value="${c.options.moments[k]}"></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><input type="time" data-mf="${k}" value="${c.options.moments_free[k]}"></td></tr>`).join("")}</table>
         <label><input type="checkbox" data-op="free_moments_enabled" ${c.options.free_moments_enabled ? "checked" : ""}> Use different times on weekends and holidays</label>
         <div id="timeline" style="margin-top:10px"></div>
-
+        </details>
         <p style="margin-top:28px"><button id="save">Save</button><span id="msg"></span></p>`;
     const r = this.shadowRoot;
+    r.querySelectorAll("details.psec").forEach((d) => d.addEventListener("toggle", () => { this._psecOpen[d.dataset.psec] = d.open; }));
     r.getElementById("add").onclick = () => { this._collect(); this._cfg.special_days.push({ id: "", start: "", end: "" }); this._render(); };
     r.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { this._collect(); this._cfg.special_days.splice(+b.dataset.del, 1); this._render(); }));
     const move = (i, j) => this._keepScroll(() => { this._collect(); const a = this._cfg.special_days; [a[i], a[j]] = [a[j], a[i]]; this._render(); });

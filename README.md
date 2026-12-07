@@ -10,11 +10,11 @@ A Home Assistant integration and Lovelace card that shows **an avatar dressed fo
 
 ![The card in four moments: a sunny afternoon, rain, snow and a clear night](docs/img/hero.webp)
 
-> Version 0.3.4, in active development. Bug reports and ideas are welcome in the [issues](https://github.com/carlosteiner/avatar-weather-card/issues).
+> Version 0.3.14, in active development. Bug reports and ideas are welcome in the [issues](https://github.com/carlosteiner/avatar-weather-card/issues).
 
 ## What you get
 - A sidebar **panel** to set everything up: weather sources, thresholds, times of day, holidays, special days, the pictures and the prompts to make them.
-- A **card** for your dashboards, with a visual editor: clock, weather, tomorrow's forecast, extra sensors, the avatar, the music view with controls.
+- A **card** for your dashboards, with a visual editor: clock, weather, tomorrow's forecast, extra sensors, the avatar, the music view with controls. Tap it for the forecast or the music queue.
 - A **picture selector** that picks the closest available picture, so a set of pictures can grow slowly.
 - **Ready-to-copy prompts** for AI image generators, from one plain-text prompt file per picture set: four shared sections (style, character, pose for weather, pose for music) plus one scene per picture. Built-in prompts included; download the instructions for an AI chatbot to write your own (see [Prompts](#prompts)).
 
@@ -27,6 +27,17 @@ The pictures are yours to choose: install a ready-made set from the catalog with
 While a media player plays, the card turns into a music view: cover, track, progress, controls, and the avatar relaxing in her armchair, with a new picture for every song.
 
 ![The music view with three picture sets](docs/img/music.webp)
+
+## Forecast and queue
+**Tap the card** to see the forecast: the temperature of the next 24 hours as a chart, with the chance of rain, and the next days with their lowest and highest temperature (a low card shows fewer days, so they stay readable). Tap again to go back.
+
+![The card, and the forecast that opens with a tap: a 24-hour temperature chart and the next seven days](docs/img/forecast.webp)
+
+**Tap the music view** to see the queue of the player, then tap a song to play it. This needs a **Sonos** player. Close it with the X.
+
+![The music view, and the queue that opens with a tap: title, artist and album of every song](docs/img/queue.webp)
+
+The card follows the language of your Home Assistant profile: English, Italian, Spanish, Catalan, German and French (days and times in any language).
 
 ## Requirements
 - Home Assistant 2024.7 or newer (tested on 2026.10) and a modern browser (the card uses CSS container query units).
@@ -71,11 +82,12 @@ sensors:                                  # optional extra panels, up to 3
 | `clock_size` | 1 | size of the clock and date (also in the music view) |
 | `show_clock` `show_details` `show_forecast` | true | parts to show |
 | `temperature_entity` `humidity_entity` | – | replace the temperature (shown value and outfit) / humidity (shown value only) of the weather sources for this card |
-| `forecast_entity` | heaviest source | weather entity for tomorrow and the next hour |
+| `forecast_entity` | heaviest source | weather entity for tomorrow, the next hour and the forecast pop-up |
 | `sensors` | – | extra sensor panels: `entity`, `label`, `icon` (thermometer, humidity, wind, pressure), `unit` |
 | `media_player` / `media_players` | – | enables the music view |
 | `music_controls` | true | previous / play-pause / next, mute, volume |
 | `pause_grace` | 30 | seconds the music view stays after a pause |
+| `tap_popup` | true | a tap opens the forecast (or the queue in the music view) |
 | `avatar_x` `avatar_size` | 0.74 / 0.74 | where the avatar stands and how big she is |
 | `show_picture` | false | write which picture was chosen and why (handy while testing) |
 

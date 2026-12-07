@@ -52,9 +52,10 @@ function thickness(m, w, h) {
  * @param color [r, g, b] of the background
  * @param tol   0..100 (50 = default): how far from the colour a pixel may be and still count as background
  * @param hole  0..100 (15 = default): how thick a closed gap must be to be removed (0 = every gap, 100 = only wide ones)
+ * @param keep  protected circles [[x, y, radius], ...] in picture pixels: nothing inside them is removed
  * @returns {data, ground}: RGBA pixels with the new alpha; ground = true when the ground reaches both sides of the picture
  */
-export function cutBackground(src, w, h, color, tol, hole) {
+export function cutBackground(src, w, h, color, tol, hole, keep = []) {
   const n = w * h, [R, G, B] = color;
   const k = Math.max(0.1, tol) / 50, lo = Math.max(2, 14 * k), hi = Math.max(lo + 4, 36 * k);
   const dist = new Uint8Array(n);
@@ -120,7 +121,25 @@ export function cutBackground(src, w, h, color, tol, hole) {
     } else { out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; }
     out[i + 3] = a;
   }
+  keepCircles(out, src, w, h, keep);
+  return { data: out, ground: groundOnBothSides(out, w, h) };
+}
+
+/** Puts the original pixels, fully opaque, back inside the protected circles [[x, y, radius], ...]. Changes `out`. */
+export function keepCircles(out, src, w, h, circles) {
+  for (const [cx, cy, r] of circles) {
+    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) {
+      const dy = y + 0.5 - cy;
+      if (dy * dy > r * r) continue;
+      const half = Math.sqrt(r * r - dy * dy);      // the part of this row that is inside the circle
+      const from = Math.max(0, Math.ceil(cx - half - 0.5)), to = Math.min(w - 1, Math.floor(cx + half - 0.5));
+      for (let i = (y * w + from) * 4; i <= (y * w + to) * 4; i += 4) { out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = 255; }
+    }
+  }
+}
+
+export function groundOnBothSides(d, w, h) {
   let left = false, right = false;
-  for (let y = Math.floor(h * 0.6); y < h; y++) { if (out[(y * w) * 4 + 3] > 128) left = true; if (out[(y * w + w - 1) * 4 + 3] > 128) right = true; }
-  return { data: out, ground: left && right };
+  for (let y = Math.floor(h * 0.6); y < h; y++) { if (d[(y * w) * 4 + 3] > 128) left = true; if (d[(y * w + w - 1) * 4 + 3] > 128) right = true; }
+  return left && right;
 }

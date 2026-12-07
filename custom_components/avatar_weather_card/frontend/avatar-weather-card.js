@@ -17,10 +17,10 @@
 //   show_picture: true            (optional: show which picture was chosen and why)
 //   avatar_x: 0.74, avatar_size: 0.74   (optional: where she stands, 0-1 of the width; her height as a fraction of the card)
 // The picture is chosen by the same selector as the admin panel, from the global settings of the integration.
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.4";
-import { createBackground } from "./avatar-weather-background.js?v=0.3.4";
-import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.4";
-import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.4";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.14";
+import { createBackground } from "./avatar-weather-background.js?v=0.3.14";
+import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.14";
+import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.14";
 
 const REFRESH_MS = 5 * 60 * 1000;   // settings and picture list
 const TICK_MS = 10 * 1000;          // the clock and the moment of the day
@@ -28,9 +28,9 @@ const FORECAST_MS = 30 * 60 * 1000;
 const HOURLY_MS = 10 * 60 * 1000;
 // Words HA has no translation for. Everything else comes from HA's own translations.
 const WORDS = {
-  en: { humidity: "Humidity", wind: "Wind", nextHour: "Next hour" }, it: { humidity: "Umidità", wind: "Vento", nextHour: "Prossima ora" },
-  es: { humidity: "Humedad", wind: "Viento", nextHour: "Próxima hora" }, ca: { humidity: "Humitat", wind: "Vent", nextHour: "Pròxima hora" },
-  de: { humidity: "Luftfeuchte", wind: "Wind", nextHour: "Nächste Stunde" }, fr: { humidity: "Humidité", wind: "Vent", nextHour: "Heure suivante" },
+  en: { humidity: "Humidity", wind: "Wind", nextHour: "Next hour", forecast: "Forecast", queue: "Queue", today: "Today", now: "Now", noQueue: "No queue available for this player", loading: "Loading…", hours: "Next hours", days: "Next days" }, it: { humidity: "Umidità", wind: "Vento", nextHour: "Prossima ora", forecast: "Previsioni", queue: "Coda", today: "Oggi", now: "Ora", noQueue: "Nessuna coda disponibile per questo player", loading: "Caricamento…", hours: "Prossime ore", days: "Prossimi giorni" },
+  es: { humidity: "Humedad", wind: "Viento", nextHour: "Próxima hora", forecast: "Previsión", queue: "Cola", today: "Hoy", now: "Ahora", noQueue: "No hay cola disponible para este reproductor", loading: "Cargando…", hours: "Próximas horas", days: "Próximos días" }, ca: { humidity: "Humitat", wind: "Vent", nextHour: "Pròxima hora", forecast: "Previsió", queue: "Cua", today: "Avui", now: "Ara", noQueue: "No hi ha cua disponible per a aquest reproductor", loading: "Carregant…", hours: "Pròximes hores", days: "Pròxims dies" },
+  de: { humidity: "Luftfeuchte", wind: "Wind", nextHour: "Nächste Stunde", forecast: "Vorhersage", queue: "Warteschlange", today: "Heute", now: "Jetzt", noQueue: "Keine Warteschlange für diesen Player verfügbar", loading: "Wird geladen…", hours: "Nächste Stunden", days: "Nächste Tage" }, fr: { humidity: "Humidité", wind: "Vent", nextHour: "Heure suivante", forecast: "Prévisions", queue: "File d’attente", today: "Auj.", now: "Maint.", noQueue: "Aucune file d’attente disponible pour ce lecteur", loading: "Chargement…", hours: "Prochaines heures", days: "Prochains jours" },
 };
 
 // Pure: weather + clock + settings -> { want, pick, state }. Exported for tests.
@@ -93,7 +93,7 @@ class AvatarWeatherCard extends HTMLElement {
   getCardSize() { return Math.max(3, Math.round((this._config ? this._config.height : 420) / 50)); }
   static getStubConfig() { return { name: "", height: 420 }; }
   // The visual editor ("Edit" on the card): loaded only when it is opened.
-  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.4"); return document.createElement("avatar-weather-card-editor"); }
+  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.14"); return document.createElement("avatar-weather-card-editor"); }
 
   set hass(hass) {
     this._hass = hass;
@@ -132,7 +132,7 @@ class AvatarWeatherCard extends HTMLElement {
     if (this._bg) { this._bg.destroy(); this._bg = null; }
     this.shadowRoot.innerHTML = `<style>
       ha-card { overflow: hidden; }
-      .stage { position: relative; height: ${h}px; background: #5fa8f5; container-type: size; color: #f5f7fa; --cs: ${Math.max(0.4, Math.min(2.5, Number(this._config.clock_size) || 1))}; --ax: ${Number(this._config.avatar_x) || 0.74};
+      .stage { position: relative; isolation: isolate; height: ${h}px; background: #5fa8f5; container-type: size; color: #f5f7fa; --cs: ${Math.max(0.4, Math.min(2.5, Number(this._config.clock_size) || 1))}; --ax: ${Number(this._config.avatar_x) || 0.74};
         --u: 1cqw; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
       @supports (width: min(1cqw, 1cqh)) { .stage { --u: min(1cqw, 1.7778cqh); } }
       canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -193,19 +193,19 @@ class AvatarWeatherCard extends HTMLElement {
       #ov:not(.cards) .sensor .icon { width: calc(var(--u) * 2); height: calc(var(--u) * 2); }
       #ov:not(.cards) .sensor .dl, #ov:not(.cards) .sensor .dv { display: inline; font-size: inherit; font-weight: 400; }
       /* the music view: takes over the card while a media player plays */
-      .np { --top: calc(var(--u) * 15 * var(--cs, 1) + 2.5cqh); --bot: calc(var(--u) * 8.5 + 3cqh); position: absolute; inset: 0; background: #0b0e14; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; overflow: hidden; color: #fff; text-shadow: 0 2px 20px rgba(0,0,0,.6); }
+      .np { --clk: calc(min(19.6cqh, 20cqw) * var(--cs, 1)); --top: calc(var(--clk) * 1.36 + 2.5cqh); --bot: calc(var(--u) * 8.5 + 3cqh); --cov: min(calc(var(--u) * 28), calc(100cqh - var(--top) - var(--bot))); position: absolute; inset: 0; background: #0b0e14; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; overflow: hidden; color: #fff; text-shadow: 0 2px 20px rgba(0,0,0,.6); }
       .np.on { opacity: 1; visibility: visible; }
       .npb { position: absolute; inset: -8%; background: #0b0e14 center / cover; filter: blur(calc(var(--u) * 4)) saturate(1.5) brightness(.5); transform: scale(1.18); }
       .np::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.16) 45%, rgba(0,0,0,.62) 100%); pointer-events: none; }
       .npck { position: absolute; z-index: 1; top: 2.5cqh; left: 0; right: 0; text-align: center; }
       .npc { position: absolute; z-index: 1; left: calc(var(--u) * 4); top: var(--top); bottom: var(--bot); width: max(calc(var(--u) * 30), calc(var(--ax, .74) * 100cqw - 22cqw - var(--u) * 4)); display: flex; flex-direction: column; justify-content: center; gap: 2cqh; }
-      .npt { font-size: calc(var(--u) * 10.5 * var(--cs, 1)); font-weight: 700; line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-      .np.cards .npt { font-size: calc(var(--u) * 11 * var(--cs, 1)); }
+      .npt { font-size: calc(var(--clk) * .955); font-weight: 700; line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+      .np.cards .npt { font-size: var(--clk); }
       .np.noclock { --top: 3cqh; }
-      .npd { margin-top: 1.2cqh; font-size: calc(var(--u) * 2.6 * var(--cs, 1)); font-weight: 300; opacity: .85; text-transform: capitalize; }
-      .np.cards .npd { font-size: calc(var(--u) * 2.7 * var(--cs, 1)); opacity: .9; }
+      .npd { margin-top: 1.2cqh; font-size: calc(var(--clk) * .236); font-weight: 300; opacity: .85; text-transform: capitalize; }
+      .np.cards .npd { font-size: calc(var(--clk) * .245); opacity: .9; }
       .nprow { display: flex; align-items: center; gap: calc(var(--u) * 3); }
-      .npcov { position: relative; flex: none; width: min(calc(var(--u) * 28), calc(100cqh - var(--top) - var(--bot))); aspect-ratio: 1; height: auto; border-radius: calc(var(--u) * 1.2); overflow: hidden; box-shadow: 0 calc(var(--u) * 2.4) calc(var(--u) * 6) rgba(0,0,0,.55); background: linear-gradient(145deg, #3a4356, #171c26); }
+      .npcov { position: relative; flex: none; width: var(--cov); aspect-ratio: 1; height: auto; border-radius: calc(var(--u) * 1.2); overflow: hidden; box-shadow: 0 calc(var(--u) * 2.4) calc(var(--u) * 6) rgba(0,0,0,.55); background: linear-gradient(145deg, #3a4356, #171c26); }
       .npcov img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .npcov svg { position: absolute; inset: 27%; width: 46%; height: 46%; color: rgba(255,255,255,.5); }
       .npi { min-width: 0; display: flex; flex-direction: column; gap: 1.2cqh; }
@@ -238,11 +238,166 @@ class AvatarWeatherCard extends HTMLElement {
       .vpct { flex: none; width: calc(var(--b) * .9); text-align: right; font-size: max(11px, calc(var(--b) * .3)); opacity: .8; font-variant-numeric: tabular-nums; }
       .np.paused #npprog { opacity: .5; }
       .npa { position: absolute; z-index: 1; top: var(--top); bottom: var(--bot); left: calc(var(--ax, .74) * 100%); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; }
-      .npa img { height: 100%; width: auto; max-width: 46cqw; object-fit: contain; display: block; filter: drop-shadow(0 2cqmin 4cqmin rgba(0,0,0,.45)); }
+      .npa img { height: 100%; width: auto; max-width: calc(var(--cov) * 1.1); object-fit: contain; display: block; filter: drop-shadow(0 2cqmin 4cqmin rgba(0,0,0,.45)); }
       .npa:not(.has) { display: none; }
+      .pop { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; padding: calc(var(--u) * 2) calc(var(--u) * 3); box-sizing: border-box; color: #fff; background: rgba(8,11,18,.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-shadow: none; }
+      .pop.on { display: flex; }
+      .pophd { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: calc(var(--u) * 2.4); font-weight: 600; margin-bottom: calc(var(--u) * 1.2); }
+      .popx { width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2); flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
+      .popx svg { width: 55%; height: 55%; fill: currentColor; }
+      .popbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+      /* the forecast: no header and nothing scrolls; the hourly chart and the day rows share the height of the card */
+      .pop.wx { --u: min(1.5cqw, 1.7778cqh); padding: 3cqh calc(var(--u) * 3); cursor: pointer; }
+      .pop.wx .popbody { display: flex; flex-direction: column; gap: 2cqh; overflow: hidden; }
+      .fchart { flex: 0 0 40%; min-height: 0; display: flex; flex-direction: column; }
+      .fx { position: relative; flex: none; height: 1.25em; font-size: max(11px, min(calc(var(--u) * 1.8), 4cqh)); }
+      .fx.ics { height: min(calc(var(--u) * 4.4), 7cqh); margin-top: .5cqh; }
+      .fx > * { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+      .fx.ics > * { width: min(calc(var(--u) * 4.4), 7cqh); height: 100%; }
+      .fx svg, .fd .ic svg { display: block; width: 100%; height: 100%; }
+      .fplot { position: relative; flex: 1 1 0; min-height: 0; }
+      .fplot > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+      .fplot .dot { position: absolute; width: min(calc(var(--u) * 1.1), 2.4cqh); aspect-ratio: 1; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+      .fplot .tv { position: absolute; transform: translate(-50%, calc(-100% - .3em)); font-size: max(11px, min(calc(var(--u) * 2.2), 4.8cqh)); font-weight: 600; line-height: 1; white-space: nowrap; }
+      .fx.rain { opacity: .85; color: #9cc8ff; font-size: max(10px, min(calc(var(--u) * 1.5), 3.4cqh)); }
+      /* the days: large type, never under 14px; a card too low for 7 rows shows fewer days (see _fitDays) */
+      .fdays { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-top: 1px solid rgba(255,255,255,.12); padding-top: 1cqh; font-size: clamp(14px, min(4.9cqh, 4cqw), 40px); }
+      .fd { flex: 1 1 0; min-height: 0; max-height: 2.4em; display: grid; grid-template-columns: 3em 1.7em 2.2em 1fr 2.2em 3.4em; grid-template-rows: 100%; align-items: center; column-gap: .45em; line-height: 1; }
+      .fd .dn { text-transform: lowercase; white-space: nowrap; }
+      .fd .ic { width: 1.7em; height: min(1.7em, 100%); }
+      .fd .lo, .fd .hi { font-variant-numeric: tabular-nums; } .fd .lo { text-align: right; opacity: .7; } .fd .hi { text-align: left; font-weight: 600; }
+      .fd .bar { position: relative; height: .45em; border-radius: 999px; background: rgba(255,255,255,.14); }
+      .fd .rg { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+      .fd .mk { position: absolute; top: 50%; width: .85em; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35); box-sizing: border-box; }
+      .fd .pr { display: flex; align-items: center; justify-content: flex-end; gap: .2em; font-size: .85em; opacity: .85; white-space: nowrap; }
+      .fd .dr { width: .9em; height: .9em; fill: #7fb6ff; flex: none; }
+      /* the queue: large type, one line per song with title, artist and album side by side across the card */
+      .pop.queue { --u: min(1.5cqw, 1.7778cqh); }
+      .pop.queue .popbody { font-size: clamp(14px, min(4.3cqh, 2.6cqw), 31px); }
+      .qr { appearance: none; display: grid; grid-template-columns: 2em minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: .7em; width: 100%; padding: .5em .4em; border: 0; border-top: 1px solid rgba(255,255,255,.1); background: none; color: inherit; font: inherit; line-height: 1.25; text-align: left; cursor: pointer; }
+      .qr.cur { background: rgba(255,255,255,.14); border-radius: .5em; }
+      .qn { text-align: center; font-size: .85em; opacity: .7; font-variant-numeric: tabular-nums; }
+      .q1, .q2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .q1 { font-weight: 600; } .q2 { opacity: .75; }
+      @container (max-width: 560px) { .qr { grid-template-columns: 1.6em minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: .45em; padding-left: .1em; padding-right: .1em; } }
+      .qr:active { background: rgba(255,255,255,.2); }
+      .popmsg { padding: calc(var(--u) * 3); text-align: center; opacity: .75; font-size: calc(var(--u) * 2); }
       .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
     </style><ha-card><div class="stage" id="stage"><canvas id="cv"></canvas><div id="ov"></div>
-      <div class="np" id="np"><div class="npb" id="npb"></div><div class="npck" id="npck"></div><div class="npc" id="npc"></div><div class="npdock" id="npdock"></div><div class="npa" id="npa"><img id="npimg" alt=""></div></div></div></ha-card>`;
+      <div class="np" id="np"><div class="npb" id="npb"></div><div class="npck" id="npck"></div><div class="npc" id="npc"></div><div class="npdock" id="npdock"></div><div class="npa" id="npa"><img id="npimg" alt=""></div></div><div class="pop" id="pop"></div></div></ha-card>`;
+    const stage = this.shadowRoot.getElementById("stage");
+    stage.addEventListener("click", (e) => {   // a tap opens the forecast, or the queue while the music view is up
+      if (this._config.tap_popup === false) return;
+      if (e.composedPath().some((n) => n.tagName === "BUTTON" || (n.classList && (n.classList.contains("pop") || n.classList.contains("npdock") || n.classList.contains("vbar"))))) return;
+      this._openPop();
+    });
+  }
+
+  // ---- the pop-up (tap): forecast, or the player's queue while music is up ----
+  _closePop() { const pop = this.shadowRoot.getElementById("pop"); if (pop) { pop.className = "pop"; pop.onclick = null; pop.innerHTML = ""; } this._popKind = ""; }
+
+  async _openPop() {
+    const sr = this.shadowRoot, pop = sr.getElementById("pop"); if (!pop || !this._hass || !this._data) return;
+    const lang = (this._hass.locale && this._hass.locale.language) || this._hass.language || undefined;
+    const W = { ...WORDS.en, ...(WORDS[String(lang || "en").slice(0, 2)] || {}) };
+    const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    const kind = this._musicOn ? "fav" : "fc";
+    this._popKind = kind;
+    const head = kind === "fav" ? `<div class="pophd"><span>${esc(W.queue)}</span><button type="button" class="popx" id="popx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>` : "";
+    pop.innerHTML = `${head}<div class="popbody" id="popbody"><div class="popmsg">${esc(W.loading)}</div></div>`;
+    pop.className = `pop on ${kind === "fc" ? "wx" : "queue"}`;
+    const x = sr.getElementById("popx"); if (x) x.onclick = (e) => { e.stopPropagation(); this._closePop(); };
+    // the forecast closes with a tap anywhere; the queue only outside the list (a tap on a song plays it)
+    pop.onclick = (e) => { e.stopPropagation(); if (kind === "fc" || e.target === pop) this._closePop(); };
+    const body = sr.getElementById("popbody");
+    try {
+      if (kind === "fav") await this._renderQueue(body, W, esc); else await this._renderForecast(body, W, esc, lang);
+    } catch (err) { if (this._popKind === kind) body.innerHTML = `<div class="popmsg">${esc(kind === "fav" ? W.noQueue : "–")}</div>`; }
+  }
+
+  async _forecastLists() {
+    if (this._fl && Date.now() - this._fl.at < 10 * 60 * 1000) return this._fl;
+    const src = this._config.forecast_entity || ((this._data.weather_sources || []).slice().sort((a, b) => b.weight - a.weight)[0] || {}).entity;
+    const get = async (type) => { try { const res = await this._hass.callWS({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type }, target: { entity_id: src }, return_response: true }); return (res && res.response && res.response[src] && res.response[src].forecast) || []; } catch (e) { return []; } };
+    const [daily, hourly] = await Promise.all([get("daily"), get("hourly")]);
+    return (this._fl = { at: Date.now(), daily, hourly });
+  }
+
+  async _renderForecast(body, W, esc, lang) {
+    const { daily, hourly } = await this._forecastLists();
+    if (this._popKind !== "fc") return;
+    const states = this._hass.states, o = (this._data && this._data.options) || {};
+    const fahr = /F/.test(((this._hass.config || {}).unit_system || {}).temperature || "");
+    const deg = (v) => (v == null || !isFinite(v) ? "–" : Math.round(fahr ? v * 9 / 5 + 32 : v) + "°");
+    const h12 = this._hass.locale && this._hass.locale.time_format === "12" ? true : this._hass.locale && this._hass.locale.time_format === "24" ? false : undefined;
+    const sun = states[o.sun_entity] || states[Object.keys(states).find((k) => k.startsWith("sun."))] || null;
+    const rise = sunriseMinutes(sun), set = sunsetMinutes(sun);
+    const night = (d) => { const m = d.getHours() * 60 + d.getMinutes(); return rise != null && set != null ? m < rise || m >= set : m < 7 * 60 || m >= 20 * 60; };
+    const icon = (c, d) => weatherIconSVG(night(d) && c === "sunny" ? "clear-night" : c);
+    const hrs = hourly.filter((f) => Date.parse(f.datetime) > Date.now() - 30 * 60 * 1000).slice(0, 24);
+    const today = new Date().toDateString();
+    const days = daily.filter((f) => { const d = new Date(f.datetime); d.setHours(23, 59, 59); return d >= new Date(); }).slice(0, 7);
+    if (!hrs.length && !days.length) { body.innerHTML = `<div class="popmsg">–</div>`; return; }
+    const pr = (f) => (f.precipitation_probability != null ? `${Math.round(f.precipitation_probability)}%` : f.precipitation > 0 ? `${Math.round(f.precipitation * 10) / 10} mm` : "");
+    // the bars share one scale: the coldest low and the warmest high of the week; the colour follows the temperature
+    const los = days.map((f) => (f.templow != null ? f.templow : f.temperature)).filter((v) => isFinite(v)), his = days.map((f) => f.temperature).filter((v) => isFinite(v));
+    const lo0 = Math.min(...los, ...his), hi0 = Math.max(...los, ...his), span = Math.max(1, hi0 - lo0);
+    const col = (t) => `hsl(${Math.round(200 - Math.max(0, Math.min(30, t)) / 30 * 140)} 62% 62%)`;   // 0°C blue … 30°C yellow-green
+    const pos = (t) => `${Math.max(0, Math.min(100, (t - lo0) / span * 100)).toFixed(1)}%`;
+    const nowT = this._data && this._lastTemp != null ? this._lastTemp : null;
+    const drop = `<svg viewBox="0 0 24 24" class="dr"><path d="M12 2.5C8 8 5.5 11.3 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 11.3 16 8 12 2.5z"/></svg>`;
+    // the next 24 hours as a temperature line as wide as the card; time, icon and value every 3 hours
+    let chart = "";
+    const pts = hrs.filter((f) => isFinite(f.temperature));
+    if (pts.length > 1) {
+      const n = pts.length, ts = pts.map((f) => f.temperature), tmin = Math.min(...ts), tspan = Math.max(4, Math.max(...ts) - tmin);
+      const X = (i) => 5.5 + i / (n - 1) * 89, Y = (t) => 92 - (t - tmin) / tspan * 64;   // room above the line for the values
+      const marks = pts.map((f, i) => ({ f, i, d: new Date(f.datetime) })).filter((m) => m.i % Math.max(1, Math.round(n / 8)) === 0);
+      const at = (m, html, cls = "") => `<span class="${cls}" style="left:${X(m.i).toFixed(2)}%">${html}</span>`;
+      const line = pts.map((f, i) => `${i ? "L" : "M"}${X(i).toFixed(2)} ${Y(f.temperature).toFixed(2)}`).join("");
+      const stops = pts.map((f, i) => `<stop offset="${(i / (n - 1) * 100).toFixed(1)}%" stop-color="${col(f.temperature)}"/>`).join("");
+      const rain = marks.map((m) => Math.max(0, ...pts.slice(m.i, m.i + 3).map((f) => f.precipitation_probability || 0)));
+      chart = `<div class="fchart">
+        <div class="fx">${marks.map((m) => at(m, esc(m.i === 0 && Math.abs(m.d - Date.now()) < 45 * 60 * 1000 ? W.now : m.d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: h12 })))).join("")}</div>
+        <div class="fx ics">${marks.map((m) => at(m, icon(m.f.condition, m.d))).join("")}</div>
+        <div class="fplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="${X(0)}" y1="0" x2="${X(n - 1)}" y2="0">${stops}</linearGradient></defs>
+          <path d="${line}L${X(n - 1).toFixed(2)} 100L${X(0).toFixed(2)} 100Z" fill="url(#fg)" opacity=".2"/>
+          <path d="${line}" fill="none" stroke="url(#fg)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+          ${marks.map((m) => `<i class="dot" style="left:${X(m.i).toFixed(2)}%;top:${Y(m.f.temperature).toFixed(2)}%"></i><span class="tv" style="left:${X(m.i).toFixed(2)}%;top:${Y(m.f.temperature).toFixed(2)}%">${deg(m.f.temperature)}</span>`).join("")}</div>
+        ${rain.some((v) => v >= 5) ? `<div class="fx rain">${marks.map((m, k) => (rain[k] >= 5 ? at(m, `${Math.round(rain[k])}%`) : "")).join("")}</div>` : ""}
+      </div>`;
+    }
+    const daysHtml = days.map((f) => { const d = new Date(f.datetime), lo = f.templow != null ? f.templow : f.temperature, hi = f.temperature, p = pr(f), isToday = d.toDateString() === today;
+      const l = (lo - lo0) / span * 100, w = Math.max(3, (hi - lo) / span * 100);
+      const mark = isToday && nowT != null ? `<i class="mk" style="left:${pos(nowT)}"></i>` : "";
+      return `<div class="fd"><span class="dn">${esc(isToday ? W.today : d.toLocaleDateString(lang, { weekday: "short" }))}</span><div class="ic">${weatherIconSVG(f.condition)}</div><span class="lo">${deg(lo)}</span><div class="bar"><i class="rg" style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%;background:linear-gradient(90deg,${col(lo)},${col(hi)})"></i>${mark}</div><span class="hi">${deg(hi)}</span><span class="pr">${p ? drop + esc(p) : ""}</span></div>`; }).join("");
+    body.innerHTML = chart + (days.length ? `<div class="fdays">${daysHtml}</div>` : "");
+    this._fitDays(body);
+  }
+
+  // keeps only the days that fit with readable rows
+  _fitDays(body) {
+    const box = body.querySelector(".fdays"); if (!box || !box.clientHeight) return;
+    const st = getComputedStyle(box), room = box.clientHeight - parseFloat(st.paddingTop), row = parseFloat(st.fontSize) * 1.4;
+    const fit = Math.max(1, Math.floor(room / row));
+    box.querySelectorAll(".fd").forEach((el, i) => { if (i >= fit) el.remove(); });
+  }
+
+  // The queue of the player (Sonos): the song that plays is highlighted, a tap jumps to another one.
+  async _renderQueue(body, W, esc) {
+    const player = (this._player && this._player.entity_id) || this._players()[0];
+    const res = await this._hass.callWS({ type: "call_service", domain: "sonos", service: "get_queue", service_data: {}, target: { entity_id: player }, return_response: true });
+    const list = (res && res.response && res.response[player]) || [];
+    if (this._popKind !== "fav") return;
+    if (!list.length) { body.innerHTML = `<div class="popmsg">${esc(W.noQueue)}</div>`; return; }
+    const cur = Number((this._player && this._player.attributes && this._player.attributes.queue_position) || 0) - 1;   // 1-based in Home Assistant
+    body.innerHTML = list.map((it, i) => `<button type="button" class="qr${i === cur ? " cur" : ""}" data-i="${i}"><span class="qn">${i === cur ? "▶" : i + 1}</span><span class="q1">${esc(it.media_title || "")}</span><span class="q2">${esc(it.media_artist || "")}</span><span class="q2 al">${esc(it.media_album_name || "")}</span></button>`).join("");
+    const now = body.querySelector(".qr.cur"); if (now && now.scrollIntoView) now.scrollIntoView({ block: "center" });
+    body.onclick = (e) => {
+      const b = e.target.closest && e.target.closest(".qr"); if (!b) return;
+      this._hass.callService("sonos", "play_queue", { entity_id: player, queue_position: +b.dataset.i });   // 0-based
+      this._closePop();
+    };
   }
 
   // The picture as a loaded <img>, handed to the canvas when it is ready.
@@ -282,6 +437,7 @@ class AvatarWeatherCard extends HTMLElement {
       const cv = sr.getElementById("cv");
       if (cv && this.isConnected) this._bg = createBackground(cv, sr.getElementById("stage"), { charX: c.avatar_x, charBody: c.avatar_size });
     }
+    this._lastTemp = r.state.temp;
     this._loadForecast();
     this._updateMusic(r, states, slots, body);
     this._loadHourly();
@@ -356,6 +512,12 @@ class AvatarWeatherCard extends HTMLElement {
   }
 
   // ---- the music view ----------------------------------------------------------
+  // the time as the user's profile wants it (language, 12 or 24 hours)
+  _clockText(d) {
+    const l = this._hass.locale || {}, hour12 = l.time_format === "12" ? true : l.time_format === "24" ? false : undefined;
+    return d.toLocaleTimeString(l.language || this._hass.language || undefined, { hour: "2-digit", minute: "2-digit", hour12 });
+  }
+
   _players() {
     const c = this._config;
     return [].concat(c.media_players || [], c.media_player || []).filter(Boolean);
@@ -398,7 +560,7 @@ class AvatarWeatherCard extends HTMLElement {
       if (img.dataset.asrc !== src) { img.dataset.asrc = src; blobUrl(this._hass, src).then((u) => { if (img.dataset.asrc === src) img.setAttribute("src", u); }, () => {}); }
       av.classList.add("has");
     } else av.classList.remove("has");
-    const t = sr.getElementById("npt"); if (t) t.textContent = new Date().toLocaleTimeString(this._hass.language, { hour: "2-digit", minute: "2-digit" });
+    const t = sr.getElementById("npt"); if (t) t.textContent = this._clockText(new Date());
   }
 
   _buildMusic(st, a) {
@@ -413,7 +575,7 @@ class AvatarWeatherCard extends HTMLElement {
     const dock = this._config.music_controls === false ? "" : `<div class="tr">${b("npprev", MUSIC_ICO.prev)}${b("npplay", st.state === "playing" ? MUSIC_ICO.pause : MUSIC_ICO.play, "main")}${b("npnext", MUSIC_ICO.next)}</div>
       <div class="vo" id="npvo">${b("npmute", MUSIC_ICO.muted, "small")}${b("npvd", VOL.down, "small")}<div class="vbar" id="npvb"><div class="vfill" id="npvf"></div></div>${b("npvu", VOL.up, "small")}<span class="vpct" id="npvp"></span></div>`;
     sr.getElementById("npdock").innerHTML = dock;
-    sr.getElementById("npck").innerHTML = this._config.show_clock === false ? "" : `<div><div class="npt" id="npt">${esc(now.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }))}</div><div class="npd">${esc(now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</div></div>`;
+    sr.getElementById("npck").innerHTML = this._config.show_clock === false ? "" : `<div><div class="npt" id="npt">${esc(this._clockText(now))}</div><div class="npd">${esc(now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</div></div>`;
     sr.getElementById("npc").innerHTML = `
       <div class="nprow"><div class="npcov">${url ? `<img src="${esc(url)}" alt="">` : `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M38 72V26l32-8v46"/><circle cx="30" cy="72" r="9"/><circle cx="62" cy="64" r="9"/></svg>`}</div>
         <div class="npi"><div class="npti">${esc(a.media_title || a.media_content_id || "")}</div><div class="npar">${esc(a.media_artist || a.media_channel || "")}</div><div class="npal">${esc(a.media_album_name || "")}</div>

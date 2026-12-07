@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.14 (2026-12-07)
+- **Forecast:** tap the card to see the temperature of the next 24 hours as a chart (time, icon and value every 3 hours, chance of rain) and the next 7 days with a temperature range bar, the current temperature and the chance of rain. Nothing scrolls; a low card shows fewer days. Tap again to go back.
+- **Music queue** (Sonos): tap the music view to see the queue, one line per song with title, artist and album, and tap a song to play it.
+- New card option `tap_popup: false` turns both off.
+- Spanish, Catalan, German and French: the new words are translated too.
+- Music view: the clock now follows the 12/24-hour setting of your profile.
+- Music view: the clock is sized by the height of the card (it no longer shrinks on narrow cards), and the avatar is at most 10% wider than the cover.
+- Background editor: *protected areas*. Hold P, click the centre, move and click again (or press *Protect area* and drag, also on a touch screen) to draw circles in which nothing is removed, background included. *Undo last*, *Remove all*, Esc cancels the circle being drawn. The circles are saved with the picture's other background settings.
+- Settings tab: every section is collapsible and closed by default. The titles of the picture-set lists say what is inside (active set, sets in the catalog and updates available, number of backups); a section you open stays open while you work in it. "Thresholds and times of day" is now called "Thresholds and options".
+
 ## 0.3.4 (2026-11-28)
 - *Get more sets* shows a preview of every set that has one in the catalog (click to enlarge).
 - Images tab: the *All day (generic)* section is gone. Pictures already named `<temp>_<sky>_day` are still used by the card, but are no longer listed in this tab.

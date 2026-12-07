@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import re
 import shutil
 import time
@@ -16,14 +17,24 @@ SKIES = ["clear", "cloudy", "wind", "fog", "rain", "storm", "hail", "sleet", "sn
 MOMENTS = ["earlymorning", "morning", "midday", "afternoon", "goldenhour", "evening", "lateevening", "night", "day", "any"]
 _SUFFIX = r"(_weekend)?(_\d+)?"
 MAX_BYTES = 12 * 1024 * 1024
+MAX_KEEP = 100                  # protected circles kept with one picture
+MAX_KEEP_PX = 9000              # their centre and radius, in pixels (pictures are at most 3000 px per side)
 
 
 def _clean_bg(params: dict | None) -> dict:
-    """The background-removal settings kept with an original: colour "#rrggbb" (empty = detect it), tolerance and gap size 0..100."""
+    """The background-removal settings kept with an original: colour "#rrggbb" (empty = detect it), tolerance and gap size 0..100,
+    and the protected circles [[x, y, radius], ...] in pixels of the original (only present when there are some)."""
     p = params if isinstance(params, dict) else {}
     col = str(p.get("color", ""))
-    num = lambda k, d: max(0, min(100, int(p[k]))) if isinstance(p.get(k), (int, float)) and not isinstance(p.get(k), bool) else d
-    return {"color": col if re.fullmatch(r"#[0-9a-fA-F]{6}", col) else "", "tol": num("tol", 50), "hole": num("hole", 15)}
+    is_num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    num = lambda k, d: max(0, min(100, int(p[k]))) if is_num(p.get(k)) else d
+    clean = {"color": col if re.fullmatch(r"#[0-9a-fA-F]{6}", col) else "", "tol": num("tol", 50), "hole": num("hole", 15)}
+    circles = p.get("keep") if isinstance(p.get("keep"), list) else []
+    keep = [[max(-MAX_KEEP_PX, min(MAX_KEEP_PX, round(v))) for v in c] for c in circles
+            if isinstance(c, list) and len(c) == 3 and all(is_num(v) for v in c) and c[2] >= 1][:MAX_KEEP]
+    if keep:
+        clean["keep"] = keep
+    return clean
 
 
 def valid_name(name: str, event_ids: list[str]) -> bool:
