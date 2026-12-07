@@ -123,5 +123,8 @@ Pictures are only served to logged-in Home Assistant users (the card and the pan
 ## Contributing
 Issues and pull requests are welcome. The integration is plain Python, the panel and the card are plain JavaScript modules (no build step).
 
+## Credits
+The daily forecast rows (temperature range bar with the current temperature) are inspired by [Clock Weather Card](https://github.com/pkissling/clock-weather-card) by pkissling.
+
 ## License
 Code: [MIT](LICENSE). The default pictures have their own licence (see the images repository).
