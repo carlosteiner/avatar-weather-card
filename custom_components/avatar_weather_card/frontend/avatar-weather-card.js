@@ -17,10 +17,10 @@
 //   show_picture: true            (optional: show which picture was chosen and why)
 //   avatar_x: 0.74, avatar_size: 0.74   (optional: where she stands, 0-1 of the width; her height as a fraction of the card)
 // The picture is chosen by the same selector as the admin panel, from the global settings of the integration.
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.14";
-import { createBackground } from "./avatar-weather-background.js?v=0.3.14";
-import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.14";
-import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.14";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.15-5";
+import { createBackground } from "./avatar-weather-background.js?v=0.3.15-5";
+import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.15-5";
+import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.15-5";
 
 const REFRESH_MS = 5 * 60 * 1000;   // settings and picture list
 const TICK_MS = 10 * 1000;          // the clock and the moment of the day
@@ -46,7 +46,8 @@ export function pickPicture(data, states, now, overrides = {}) {
   }
   const sel = createSelector({
     windKmh: o.wind_kmh, humidPct: o.humid_pct, weekendLooks: o.weekend_looks, moments: o.moments, tempBands: o.temp_bands,
-    followDawn: o.follow_dawn, dawnOffset: o.dawn_offset, followDusk: o.follow_dusk, duskOffset: o.dusk_offset, freeMoments: o.free_moments_enabled ? o.moments_free : null, events, holidays,
+    followDawn: o.follow_dawn, dawnOffset: o.dawn_offset, followDusk: o.follow_dusk, duskOffset: o.dusk_offset, freeMoments: o.free_moments_enabled ? o.moments_free : null,
+    extraMoments: o.extra_moments, events, holidays,
   });
   const sun = states[o.sun_entity] || states[Object.keys(states).find((k) => k.startsWith("sun."))] || null;
   const agg = aggregateWeather(data.weather_sources || [], states);
@@ -93,7 +94,7 @@ class AvatarWeatherCard extends HTMLElement {
   getCardSize() { return Math.max(3, Math.round((this._config ? this._config.height : 420) / 50)); }
   static getStubConfig() { return { name: "", height: 420 }; }
   // The visual editor ("Edit" on the card): loaded only when it is opened.
-  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.14"); return document.createElement("avatar-weather-card-editor"); }
+  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.15-5"); return document.createElement("avatar-weather-card-editor"); }
 
   set hass(hass) {
     this._hass = hass;

@@ -10,7 +10,7 @@
 `<temperature>_<sky>_<moment>[_weekend][_N]` and `music_<temperature>_<moment>[_weekend][_N]`, plus `<special-day>_<moment>`.
 - temperature: `cold chilly mild warm hot` (finer names `freezing heatwave` are still read)
 - sky: `clear cloudy rain snow` (`wind fog storm hail sleet snowstorm` are still read)
-- moment: `earlymorning morning afternoon evening night` (`midday goldenhour lateevening` are still read)
+- moment: `earlymorning morning afternoon evening night` (`midday goldenhour lateevening` are always read; the panel asks for them, and the card treats them as times of their own, only when they are switched on in *Times of day*: option `extra_moments`)
 - `_N` = alternates of the same picture; one is picked per hour.
 
 ## Selection

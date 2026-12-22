@@ -119,6 +119,54 @@ Ground: dry warm beige and terracotta stone cobbles. Hot cloudy morning in town.
 ## hot_rain_morning
 Ground: wet glossy blue-slate paving stones. Warm summer shower in the morning. A thin open white rain cape over a coral bikini-style crop top and short denim shorts, white rubber slide sandals, wet shiny legs, a happy grin. Damp hair ends. Her right hand holds an emerald-green umbrella over her head. Her left hand holds an iced coffee with a straw. She holds nothing else.
 
+## cold_clear_midday
+Ground: dry warm beige and terracotta stone cobbles. Freezing sunny midday, the lunch break in town. A cherry-red wool coat over a cream roll-neck and a short black skirt, black opaque tights, black leather loafers, black sunglasses. Hair loose over her shoulders. A cheerful look. Bright high sunlight. Her right hand holds a warm panini wrapped in paper to her mouth, mid-bite. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## cold_cloudy_midday
+Ground: dry warm beige and terracotta stone cobbles. Overcast cold midday, the lunch break in town. A cherry-red wool coat over a cream roll-neck and a short black skirt, black opaque tights, black leather loafers, a cream knit scarf. Hair loose in soft waves. A calm smile. Soft even light. Her right hand holds a takeaway soup cup with a lid. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
+## cold_rain_midday
+Ground: wet glossy blue-slate paving stones. Cold rainy midday, hurrying back from lunch. A cherry-red wool coat over a cream roll-neck and a short black skirt, black opaque tights, black leather loafers, the coat buttoned up to the collar with raindrops on it. Hair loose, damp ends. Soft light. Her right hand holds a cherry-red umbrella over her head. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
+## cold_snow_midday
+Ground: fresh white snow. Snowy midday, the lunch break in town. A cherry-red wool coat over a cream roll-neck and a short black skirt, black opaque tights, black leather loafers, a cream knit beanie. Snowflakes settled on her beanie and shoulders, rosy cheeks, a delighted smile. Bright soft light. Her right hand holds a takeaway soup cup with a lid. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## chilly_clear_midday
+Ground: dry warm beige and terracotta stone cobbles. Crisp sunny midday, the lunch break in town. A cobalt-blue wool blazer over a white silk blouse, slim black trousers, black leather loafers, small gold earrings, tortoiseshell sunglasses. Hair loose and glossy. Bright high sunlight. Her right hand holds a sandwich wrapped in paper, mid-bite. Her left hand holds a takeaway coffee cup with a lid. She holds nothing else.
+
+## chilly_cloudy_midday
+Ground: dry warm beige and terracotta stone cobbles. Cool cloudy midday, the lunch break in town. A cobalt-blue wool blazer over a white silk blouse, slim black trousers, black leather loafers, small gold earrings. Hair in a sleek low ponytail. A relaxed smile. Soft flat light. Her right hand holds a takeaway noodle box. Her left hand holds a pair of wooden chopsticks. She holds nothing else.
+
+## chilly_rain_midday
+Ground: wet glossy blue-slate paving stones. Chilly rainy midday, back from the lunch break. A cobalt-blue wool blazer over a white silk blouse, slim black trousers, black leather loafers, small gold earrings, a short black trench coat worn open over the blazer. Hair loose, damp ends, raindrops on the coat. Soft light. Her right hand holds a cobalt-blue umbrella over her head. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
+## mild_clear_midday
+Ground: dry warm beige and terracotta stone cobbles. Sunny mild midday, the lunch break in town. A fitted lemon-yellow short-sleeve knit top tucked into a short navy A-line skirt, white low-top sneakers, black sunglasses. Hair loose and glossy. Bright high sunlight. Her right hand holds a slice of pizza on a paper napkin, mid-bite. Her left hand hangs relaxed at her side, empty.
+
+## mild_cloudy_midday
+Ground: dry warm beige and terracotta stone cobbles. Mild cloudy midday, the lunch break in town. A fitted lemon-yellow short-sleeve knit top tucked into a short navy A-line skirt, white low-top sneakers. Hair in a loose braid over one shoulder. Soft light. Her right hand holds a sandwich wrapped in paper. Her left hand holds a takeaway iced tea in a pink paper cup with a straw. She holds nothing else.
+
+## mild_rain_midday
+Ground: wet glossy blue-slate paving stones. Mild rainy midday, the lunch break in town. A fitted lemon-yellow short-sleeve knit top tucked into a short navy A-line skirt, white low-top sneakers, a short navy rain jacket worn open. Hair loose, damp ends, raindrops on the jacket. Soft light. Her right hand holds a lemon-yellow umbrella over her head. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
+## warm_clear_midday
+Ground: dry warm beige and terracotta stone cobbles. Warm sunny midday, the lunch break in town. A short sleeveless sky-blue shirt dress belted at the waist, tan leather ballet flats, white cat-eye sunglasses. Hair in a glossy high ponytail. Bright high sunlight. Her right hand holds a rolled wrap in paper to her mouth, mid-bite. Her left hand holds an iced coffee with a straw. She holds nothing else.
+
+## warm_cloudy_midday
+Ground: dry warm beige and terracotta stone cobbles. Warm cloudy midday, the lunch break in town. A short sleeveless sky-blue shirt dress belted at the waist, tan leather ballet flats. Hair in soft loose waves. Soft light. Her right hand holds a white paper bowl of colourful salad close to her waist. Her left hand holds a wooden fork. She holds nothing else.
+
+## warm_rain_midday
+Ground: wet glossy blue-slate paving stones. Warm rainy midday, the lunch break in town. A short sleeveless sky-blue shirt dress belted at the waist, tan leather ballet flats, a short white rain jacket worn open. Shiny wet legs, damp hair ends. Soft light. Her right hand holds a sky-blue umbrella over her head. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
+## hot_clear_midday
+Ground: dry warm beige and terracotta stone cobbles. Hot sunny midday, the lunch break in town. A short tangerine linen mini dress with thin straps, flat tan leather sandals, a wide-brim straw sun hat, black sunglasses, golden glowing skin. Hair in a low bun under the hat. Hard bright sunlight from above. Her right hand holds a slice of watermelon, mid-bite. Her left hand holds a turquoise water bottle. She holds nothing else.
+
+## hot_cloudy_midday
+Ground: dry warm beige and terracotta stone cobbles. Hot cloudy midday, the lunch break in town. A short tangerine linen mini dress with thin straps, flat tan leather sandals, a thin gold necklace. Hair in a glossy high ponytail. Soft warm light. Her right hand holds a strawberry ice lolly. Her left hand hangs relaxed at her side, empty.
+
+## hot_rain_midday
+Ground: wet glossy blue-slate paving stones. Warm summer shower at midday, laughing on the way back from lunch. A short tangerine linen mini dress with thin straps, flat tan leather sandals, a thin glossy white raincoat worn open. Wet shiny legs, damp hair ends. Soft warm light. Her right hand holds a tangerine umbrella over her head. Her left hand holds a small kraft-paper lunch bag. She holds nothing else.
+
 ## cold_clear_afternoon
 Ground: dry warm beige and terracotta stone cobbles. Sunny freezing afternoon walk in town. A long black puffer coat open over a fitted oatmeal knit sweater dress, black opaque tights, white low-top leather sneakers, a cream knit scarf, black sunglasses. Hair loose and glossy. Low winter sun from one side. Her right hand holds a kraft-paper shopping bag by its handles. Her left hand is tucked into her coat pocket. She holds nothing else.
 
@@ -167,6 +215,54 @@ Ground: dry warm beige and terracotta stone cobbles. Hot cloudy afternoon walk. 
 ## hot_rain_afternoon
 Ground: wet glossy blue-slate paving stones. Warm summer downpour in the afternoon. A thin open glossy cherry-red raincoat over a black crop tank top and short white shorts, white rubber slide sandals, wet shiny legs, laughing. Damp hair ends. Her right hand holds a pastel-pink umbrella over her head. Her left hand holds one single small white boutique shopping bag by its handles; it is the only bag in the picture. She holds nothing else.
 
+## cold_clear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Freezing clear sunset, going home from work. A long emerald-green wool coat over a black knit mini dress, black opaque tights, black leather loafers, a cream knit scarf, a black leather tote on her left shoulder. Hair loose and glossy. A tired, contented smile. Low deep-golden sunset light from one side. Her right hand holds a small bunch of red tulips wrapped in paper. Her left hand holds the strap of the tote. She holds nothing else.
+
+## cold_cloudy_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Cold cloudy dusk, going home from work. A long emerald-green wool coat over a black knit mini dress, black opaque tights, black leather loafers, a cream knit scarf, a black leather tote on her left shoulder. Hair in a sleek low ponytail. A calm look. Soft pink dusk light. Her right hand holds a baguette in a paper sleeve. Her left hand holds the strap of the tote. She holds nothing else.
+
+## cold_rain_goldenhour
+Ground: wet glossy blue-slate paving stones. Cold rainy dusk, going home from work. A long emerald-green wool coat over a black knit mini dress, black opaque tights, black leather loafers, the coat belted tight with raindrops on it, a black leather tote on her left shoulder. Damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds an emerald-green umbrella over her head. Her left hand holds the strap of the tote. She holds nothing else.
+
+## cold_snow_goldenhour
+Ground: fresh white snow. Snowy dusk, going home from work. A long emerald-green wool coat over a black knit mini dress, black opaque tights, black leather loafers, a cream knit beanie, a black leather tote on her left shoulder. Snowflakes settled on her beanie and shoulders, pink cheeks, a soft smile. Blue dusk light with a warm glow from one side. Her right hand holds a takeaway hot chocolate cup with a lid. Her left hand holds the strap of the tote. She holds nothing else.
+
+## chilly_clear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Crisp clear sunset, going home from work. A burgundy leather jacket over a fitted cream knit top and a short black pleated skirt, sheer black tights, white low-top sneakers, a black leather tote on her left shoulder. Hair loose. A relieved smile, the working day is over. Low deep-golden sunset light from one side. Her right hand holds a takeaway tea cup with a lid. Her left hand holds the strap of the tote. She holds nothing else.
+
+## chilly_cloudy_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Cool cloudy dusk, going home from work. A burgundy leather jacket over a fitted cream knit top and a short black pleated skirt, sheer black tights, white low-top sneakers, a black leather tote on her left shoulder. Hair in soft waves. A relaxed look. Soft pink dusk light. Her right hand holds a small bunch of yellow tulips wrapped in paper. Her left hand holds the strap of the tote. She holds nothing else.
+
+## chilly_rain_goldenhour
+Ground: wet glossy blue-slate paving stones. Chilly rainy dusk, going home from work. A burgundy leather jacket over a fitted cream knit top and a short black pleated skirt, sheer black tights, white low-top sneakers, a short black trench coat worn open over it, a black leather tote on her left shoulder. Damp hair ends, raindrops on the coat. Dim light with a warm glow on the wet stones. Her right hand holds a burgundy umbrella over her head. Her left hand holds the strap of the tote. She holds nothing else.
+
+## mild_clear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Mild clear sunset, going home from work. A light-pink blazer over a white T-shirt, slim blue jeans ending above the ankle, white low-top sneakers, a black leather tote on her left shoulder. Hair loose and glossy. A happy, slightly tired smile. Low deep-golden sunset light from one side. Her right hand holds a small bunch of wild flowers. Her left hand holds the strap of the tote. She holds nothing else.
+
+## mild_cloudy_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Mild cloudy dusk, going home from work. A light-pink blazer over a white T-shirt, slim blue jeans ending above the ankle, white low-top sneakers, a black leather tote on her left shoulder. Hair in a loose braid over one shoulder. Soft pink dusk light. Her right hand holds a baguette in a paper sleeve. Her left hand holds the strap of the tote. She holds nothing else.
+
+## mild_rain_goldenhour
+Ground: wet glossy blue-slate paving stones. Mild rainy dusk, going home from work. A light-pink blazer over a white T-shirt, slim blue jeans ending above the ankle, white low-top sneakers, a white rain mac worn open over the blazer, a black leather tote on her left shoulder. Damp hair ends, raindrops on the mac. Dim light with a warm glow on the wet stones. Her right hand holds a pink umbrella over her head. Her left hand holds the strap of the tote. She holds nothing else.
+
+## warm_clear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Warm clear sunset, going home from work. A fitted white sleeveless top, a short coral pleated skirt, tan leather ballet flats, a tan leather tote on her left shoulder. Hair in a glossy high ponytail. A carefree smile. Low deep-golden sunset light from one side. Her right hand holds a strawberry ice cream cone. Her left hand holds the strap of the tote. She holds nothing else.
+
+## warm_cloudy_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Warm cloudy dusk, going home from work. A fitted white sleeveless top, a short coral pleated skirt, tan leather ballet flats, a tan leather tote on her left shoulder. Hair in soft loose waves. Soft pink dusk light. Her right hand holds a small paper bag of ripe peaches close to her waist. Her left hand holds the strap of the tote. She holds nothing else.
+
+## warm_rain_goldenhour
+Ground: wet glossy blue-slate paving stones. Warm rainy dusk, going home from work. A fitted white sleeveless top, a short coral pleated skirt, tan leather ballet flats, a short coral rain jacket worn open, a tan leather tote on her left shoulder. Shiny wet legs, damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a coral umbrella over her head. Her left hand holds the strap of the tote. She holds nothing else.
+
+## hot_clear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Hot clear sunset, going home from work. A short royal-blue cotton sundress with thin straps, tan leather gladiator sandals, a straw tote on her left shoulder, golden glowing skin. Hair up in a loose bun. A dreamy smile. Low deep-golden sunset light from one side. Her right hand holds an iced coffee with a straw. Her left hand holds the strap of the tote. She holds nothing else.
+
+## hot_cloudy_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Hot cloudy dusk, going home from work. A short royal-blue cotton sundress with thin straps, tan leather gladiator sandals, a straw tote on her left shoulder. Hair in a glossy high ponytail. Soft pink dusk light. Her right hand holds a lemon ice lolly. Her left hand holds the strap of the tote. She holds nothing else.
+
+## hot_rain_goldenhour
+Ground: wet glossy blue-slate paving stones. Warm summer rain at dusk, going home from work, laughing. A short royal-blue cotton sundress with thin straps, tan leather gladiator sandals, a thin glossy yellow raincoat worn open, a straw tote on her left shoulder. Wet shiny legs, damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a royal-blue umbrella over her head. Her left hand holds the strap of the tote. She holds nothing else.
+
 ## cold_clear_evening
 Ground: ochre cobbles lit warm by a street lamp. Freezing clear evening, going out. A black velvet long-sleeve mini dress under a long camel wool coat worn open, sheer black tights, black suede over-the-knee boots with a slim high stiletto heel, diamond drop earrings, red lips. Hair in glossy loose waves. Warm street-lamp light from one side, deep shadow on the other. Her right hand holds a small black satin clutch. Her left hand holds the edge of her coat closed at her waist. She holds nothing else.
 
@@ -214,6 +310,54 @@ Ground: ochre cobbles lit warm by a street lamp. Hot cloudy evening, going out. 
 
 ## hot_rain_evening
 Ground: wet glossy blue-slate paving stones. Warm summer rain in the evening, going out. A short emerald satin slip dress, gold strappy stiletto sandals, gold hoops, wet shiny legs, damp hair ends, a playful smile. Warm lamp light on the wet stones. Her right hand holds an emerald-green umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
+
+## cold_clear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a freezing clear evening, just out of the theatre. A plum satin long-sleeve mini dress under a long black wool coat worn open, sheer black tights, black suede stiletto pumps, gold drop earrings. Hair in glossy loose waves. A bright, enchanted look. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a rolled theatre programme. Her left hand holds a small gold clutch. She holds nothing else.
+
+## cold_cloudy_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a cold cloudy evening, a stroll after dinner. A plum satin long-sleeve mini dress under a long black wool coat worn open, sheer black tights, black suede stiletto pumps, gold drop earrings. Hair in a sleek low bun. A warm smile. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small gold clutch. Her left hand holds the coat closed at her waist. She holds nothing else.
+
+## cold_rain_lateevening
+Ground: wet glossy blue-slate paving stones. Late on a cold rainy evening, just out of the theatre. A plum satin long-sleeve mini dress under a long black wool coat worn open, sheer black tights, black suede stiletto pumps, gold drop earrings. Damp hair ends, raindrops on the coat. Warm lamp light on the wet stones. Her right hand holds a plum umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
+
+## cold_snow_lateevening
+Ground: fresh white snow. Late on a snowy evening, a stroll after dinner. A plum satin long-sleeve mini dress under a long black wool coat worn open, sheer black tights, black suede stiletto pumps, gold drop earrings. Snowflakes in her glossy waves, rosy cheeks, an enchanted smile. Cool night light with a warm lamp glow from one side. Her right hand is held out palm up, catching snowflakes. Her left hand holds a small gold clutch. She holds nothing else.
+
+## chilly_clear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a chilly clear evening, a stroll after dinner. A teal velvet mini dress under a short black tuxedo jacket, sheer black tights, black patent stiletto pumps, pearl drop earrings. Hair in glossy waves. A dreamy smile. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a single long-stemmed red rose. Her left hand holds a small black clutch. She holds nothing else.
+
+## chilly_cloudy_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a chilly cloudy evening, just out of the cinema. A teal velvet mini dress under a short black tuxedo jacket, sheer black tights, black patent stiletto pumps, pearl drop earrings. Hair in a sleek low bun. An amused smile. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small red-and-white striped paper box of popcorn. Her left hand holds a small black clutch. She holds nothing else.
+
+## chilly_rain_lateevening
+Ground: wet glossy blue-slate paving stones. Late on a chilly rainy evening, just out of the restaurant. A teal velvet mini dress under a short black tuxedo jacket, sheer black tights, black patent stiletto pumps, pearl drop earrings. Damp hair ends, raindrops on the jacket. Warm lamp light on the wet stones. Her right hand holds a teal umbrella over her head. Her left hand holds a small black clutch. She holds nothing else.
+
+## mild_clear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a mild clear evening, a stroll after dinner. A black satin mini dress with white polka dots, a cropped red jacket draped over her shoulders, red stiletto pumps, small gold hoops. Hair in glossy loose waves. A happy look up at the sky. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a small red clutch. Her left hand holds the jacket lapel at her chest. She holds nothing else.
+
+## mild_cloudy_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a mild cloudy evening, a stroll after dinner. A black satin mini dress with white polka dots, a cropped red jacket draped over her shoulders, red stiletto pumps, small gold hoops. Hair in a sleek high ponytail. A playful smile. Warm street-lamp light, deep shadow on the other side. Her right hand holds a chocolate ice cream cone. Her left hand holds a small red clutch. She holds nothing else.
+
+## mild_rain_lateevening
+Ground: wet glossy blue-slate paving stones. Late on a mild rainy evening, just out of the restaurant. A black satin mini dress with white polka dots, a cropped red jacket draped over her shoulders, red stiletto pumps, small gold hoops. Damp hair ends, raindrops on the jacket. Warm lamp light on the wet stones. Her right hand holds a red umbrella over her head. Her left hand holds a small red clutch. She holds nothing else.
+
+## warm_clear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a warm clear evening, a stroll after dinner. A fuchsia satin halter-neck mini dress, gold strappy stiletto sandals, a thin gold bracelet. Hair in glossy loose waves. A carefree smile. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a pistachio ice cream cone. Her left hand holds a small gold clutch. She holds nothing else.
+
+## warm_cloudy_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a warm cloudy evening, a stroll after dinner. A fuchsia satin halter-neck mini dress, gold strappy stiletto sandals, a thin gold bracelet. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small gold clutch. Her left hand brushes a strand of hair behind her ear. She holds nothing else.
+
+## warm_rain_lateevening
+Ground: wet glossy blue-slate paving stones. Late on a warm rainy evening, just out of the restaurant. A fuchsia satin halter-neck mini dress, gold strappy stiletto sandals, a thin gold bracelet. Wet shiny legs, damp hair ends, a smile. Warm lamp light on the wet stones. Her right hand holds a fuchsia umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
+
+## hot_clear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a hot clear summer evening, a stroll after dinner. A turquoise satin slip mini dress with an open back, nude strappy stiletto sandals, long gold earrings, sun-kissed glowing skin. Hair up in a loose bun. A relaxed smile. Warm street-lamp light with a touch of cool moonlight. Her right hand holds an open red paper fan near her neck. Her left hand holds a small gold clutch. She holds nothing else.
+
+## hot_cloudy_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on a hot cloudy summer evening, a stroll after dinner. A turquoise satin slip mini dress with an open back, nude strappy stiletto sandals, long gold earrings, dewy skin. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a lemon ice cream cone. Her left hand holds a small gold clutch. She holds nothing else.
+
+## hot_rain_lateevening
+Ground: wet glossy blue-slate paving stones. Late on a summer evening in warm rain, laughing. A turquoise satin slip mini dress with an open back, nude strappy stiletto sandals, long gold earrings. Wet shiny legs, damp hair ends. Warm lamp light on the wet stones. Her right hand holds a turquoise umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
 
 ## cold_clear_night
 Ground: ochre cobbles lit warm by a street lamp. Late on a freezing clear night, coming home after the evening out, sleepy and happy: a soft tired smile, heavy eyelids. A black velvet mini dress under a long camel coat worn open, sheer black tights, black suede over-the-knee boots with a slim high stiletto heel, diamond drop earrings. Hair in slightly undone waves. Cool moonlight with a warm lamp glow from one side. Her right hand holds a small black clutch. Her left hand holds the coat closed at her chest. She holds nothing else.
@@ -344,6 +488,54 @@ Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea
 ## hot_rain_morning_weekend
 Ground: wet glossy blue-slate paving stones. Warm summer rain on a Saturday morning, shopping in town. A short yellow rain jacket open over a black crop tank top and a white mini skirt, white rubber slides. Wet shiny legs. Her right hand holds a pastel-pink umbrella over her head. One large glossy black shopping tote hangs from her left shoulder by its long handles, and her left hand rests on the handles at her shoulder. That tote is the only bag: no bag in her hands. She holds nothing else.
 
+## cold_clear_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, freezing sunny midday. A fitted turquoise down jacket, slim black hiking leggings, low brown trail-running shoes, a small red backpack on both shoulders, mirrored sport sunglasses. Hair in a long braid. Pink cheeks, a bright smile. Bright high sunlight. Her right hand holds a crusty sandwich, mid-bite. Her left hand holds a red thermos cup. She holds nothing else.
+
+## cold_cloudy_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, cold cloudy midday. A fitted turquoise down jacket, slim black hiking leggings, low brown trail-running shoes, a small red backpack on both shoulders, a cream knit beanie. Hair in a low braid. A contented look. Soft light. Her right hand holds a red enamel mug of hot soup. Her left hand holds a chunk of bread. She holds nothing else.
+
+## cold_rain_midday_weekend
+Ground: wet glossy blue-slate paving stones. Rainy cold Saturday midday, on the way to lunch in town. A long turquoise wool coat over a white roll-neck, slim black trousers, black leather loafers. Damp hair ends, raindrops on the coat. Soft light. Her right hand holds a turquoise umbrella over her head. Her left hand holds a small white cake box by its ribbon. She holds nothing else.
+
+## cold_snow_midday_weekend
+Ground: fresh white snow. Saturday lunch break in a snowy mountain village. A fitted turquoise down jacket, slim black trousers, shearling-lined low tan suede loafers, a cream knit beanie. Snowflakes settled on her beanie, rosy cheeks, a big smile. Hair in a low braid. Bright snow light. Her right hand holds a big soft pretzel, mid-bite. Her left hand holds a takeaway hot chocolate cup with a lid. She holds nothing else.
+
+## chilly_clear_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, crisp sunny midday. A cropped bright-orange fleece zip top, slim black hiking leggings, low teal trail-running shoes, a small navy backpack on both shoulders, sport sunglasses. Hair in a high ponytail. A happy look. Bright high sunlight. Her right hand holds a crusty sandwich, mid-bite. Her left hand holds the backpack shoulder strap. She holds nothing else.
+
+## chilly_cloudy_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, cool cloudy midday. A cropped bright-orange fleece zip top, slim black hiking leggings, low teal trail-running shoes, a small navy backpack on both shoulders. Hair in a long braid. Soft light. Her right hand holds a blue enamel mug of hot tea. Her left hand holds a red apple. She holds nothing else.
+
+## chilly_rain_midday_weekend
+Ground: wet glossy blue-slate paving stones. Chilly rainy Saturday midday, on the way to lunch in town. A short orange rain trench belted over a white knit mini dress, black opaque tights, black leather loafers. Damp hair ends, raindrops on the trench. Soft light. Her right hand holds a navy umbrella over her head. Her left hand holds a small bunch of flowers wrapped in paper. She holds nothing else.
+
+## mild_clear_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, sunny mild midday. A fitted sky-blue sports tank top, black hiking shorts, low brown trail-running shoes, a small yellow backpack on both shoulders, sport sunglasses. Glowing skin. Hair in a high ponytail. Bright high sunlight. Her right hand holds a crusty sandwich, mid-bite. Her left hand holds a red metal water bottle. She holds nothing else.
+
+## mild_cloudy_midday_weekend
+Ground: rocky mountain path with a few tufts of green alpine grass. Saturday lunch break on a mountain hike, mild cloudy midday. A fitted sky-blue sports tank top, black hiking shorts, low brown trail-running shoes, a small yellow backpack on both shoulders, a white fleece tied around her waist. Hair in a braid. Soft light. Her right hand holds a green apple, mid-bite. Her left hand holds the backpack shoulder strap. She holds nothing else.
+
+## mild_rain_midday_weekend
+Ground: wet glossy blue-slate paving stones. Mild rainy Saturday midday, on the way to lunch in town. A short yellow rain mac open over a sky-blue mini dress, white low-top sneakers. Damp hair ends, raindrops on the mac. Soft light. Her right hand holds a white umbrella over her head. Her left hand holds a small white cake box by its ribbon. She holds nothing else.
+
+## warm_clear_midday_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea, sunny warm midday, lunch on the beach. A yellow bikini under an open pale-pink beach shirt, barefoot, a wide-brim straw hat, black sunglasses. Golden skin. Hair loose under the hat. Bright high sunlight. Her right hand holds a slice of pizza on a paper napkin, mid-bite. Her left hand hangs relaxed at her side, empty.
+
+## warm_cloudy_midday_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea, warm cloudy midday, lunch on the beach. A yellow bikini under an open pale-pink beach shirt, barefoot. Hair in a loose high ponytail. Soft light. Her right hand holds a white paper cone of french fries. Her left hand holds one single french fry near her lips. She holds nothing else.
+
+## warm_rain_midday_weekend
+Ground: wet glossy blue-slate paving stones. Warm rainy Saturday midday, on the way to lunch in town. A short open pink rain jacket over a yellow mini dress, white low-top sneakers. Shiny wet legs, damp hair ends. Soft light. Her right hand holds a yellow umbrella over her head. Her left hand holds a small bunch of flowers wrapped in paper. She holds nothing else.
+
+## hot_clear_midday_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea, hot sunny midday. An emerald-green bikini, a short white sarong knotted at the hip, flat gold slide sandals, a wide-brim straw hat, black sunglasses, golden glowing skin. Hair in a low bun under the hat. Hard bright sunlight from above. Her right hand holds a slice of watermelon, mid-bite. Her left hand holds a blue water bottle. She holds nothing else.
+
+## hot_cloudy_midday_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea, hot cloudy midday. An emerald-green bikini, a short white sarong knotted at the hip, flat gold slide sandals. Hair in a glossy high ponytail. Soft warm light. Her right hand holds a green coconut with a straw. Her left hand hangs relaxed at her side, empty.
+
+## hot_rain_midday_weekend
+Ground: wet glossy blue-slate paving stones. Warm summer downpour on a Saturday midday, running to lunch in town, laughing. A thin glossy emerald-green raincoat worn open over a white mini dress, white rubber slides, wet shiny legs. Damp hair ends. Soft warm light. Her right hand holds a white umbrella over her head. Her left hand holds the edge of the raincoat at her waist. She holds nothing else.
+
 ## cold_clear_afternoon_weekend
 Ground: rocky mountain path with a few tufts of green alpine grass. Saturday mountain hike, freezing sunny afternoon, on the way down. A fitted cream fleece zip top under an open short red puffer vest, slim black hiking leggings, low teal trail-running shoes, sport sunglasses pushed up in her hair, a small black backpack. Happy and tired, pink cheeks. Hair in a long braid. Low golden sun. Her right hand holds a single trekking pole. Her left hand holds a small thermos cup of hot tea. She holds nothing else.
 
@@ -391,6 +583,54 @@ Ground: pale golden beach sand with a couple of tiny shells. Saturday at the sea
 
 ## hot_rain_afternoon_weekend
 Ground: wet glossy blue-slate paving stones. Warm summer downpour on a Saturday afternoon, shopping in town. A thin open glossy cherry-red raincoat over a black slip mini dress, white rubber slides, wet shiny legs, laughing. Her right hand holds an emerald-green umbrella over her head. One large glossy white shopping tote hangs from her left shoulder by its long handles, and her left hand rests on the handles at her shoulder. That tote is the only bag: no bag in her hands. She holds nothing else.
+
+## cold_clear_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Saturday sunset stroll in town, freezing and clear. A long white puffer coat over a red knit jumper, slim black trousers, black lug-sole low loafers, a red knit scarf. Hair loose. Rosy cheeks, a contented smile. Low deep-golden sunset light from one side. Her right hand holds a paper cone of roasted chestnuts. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## cold_cloudy_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Cold cloudy Saturday dusk, a stroll in town. A long white puffer coat over a red knit jumper, slim black trousers, black lug-sole low loafers, a red knit beanie. Hair in a low braid. Soft pink dusk light. Her right hand holds a red takeaway cup of mulled wine. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## cold_rain_goldenhour_weekend
+Ground: wet glossy blue-slate paving stones. Cold rainy Saturday dusk, a stroll in town. A long white puffer coat over a red knit jumper, slim black trousers, black lug-sole low loafers, raindrops on the coat. Damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a red umbrella over her head. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## cold_snow_goldenhour_weekend
+Ground: fresh white snow. Snowy Saturday dusk, a stroll in the village. A long white puffer coat over a red knit jumper, slim black trousers, black lug-sole low loafers, a red knit beanie and red mittens. Snowflakes settled on her beanie and shoulders, a playful grin. Blue dusk light with a warm glow from one side. Her right hand holds a small round snowball. Her left hand hangs relaxed at her side, empty.
+
+## chilly_clear_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Saturday sunset stroll in town, crisp and clear. A mustard-yellow wool coat over a black turtleneck and a short blue denim skirt, sheer black tights, white low-top sneakers. Hair loose and glossy. A relaxed smile. Low deep-golden sunset light from one side. Her right hand holds a paper cone of roasted chestnuts. Her left hand hangs relaxed at her side, empty.
+
+## chilly_cloudy_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Cool cloudy Saturday dusk, a stroll in town. A mustard-yellow wool coat over a black turtleneck and a short blue denim skirt, sheer black tights, white low-top sneakers. Hair in soft waves. Soft pink dusk light. Her right hand holds a cinnamon doughnut on a paper napkin. Her left hand holds a takeaway tea cup with a lid. She holds nothing else.
+
+## chilly_rain_goldenhour_weekend
+Ground: wet glossy blue-slate paving stones. Chilly rainy Saturday dusk, a stroll in town. A mustard-yellow wool coat over a black turtleneck and a short blue denim skirt, sheer black tights, white low-top sneakers, raindrops on the coat. Damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a mustard-yellow umbrella over her head. Her left hand is tucked into her coat pocket. She holds nothing else.
+
+## mild_clear_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Saturday sunset stroll in town, mild and clear. A short lilac wrap dress under a cropped blue denim jacket, white low-top sneakers. Hair loose and glossy. A dreamy smile. Low deep-golden sunset light from one side. Her right hand holds a small bunch of wild flowers. Her left hand hangs relaxed at her side, empty.
+
+## mild_cloudy_goldenhour_weekend
+Ground: dry warm beige and terracotta stone cobbles. Mild cloudy Saturday dusk, a stroll in town. A short lilac wrap dress under a cropped blue denim jacket, white low-top sneakers. Hair in a loose braid over one shoulder. Soft pink dusk light. Her right hand holds a vanilla ice cream cone. Her left hand hangs relaxed at her side, empty.
+
+## mild_rain_goldenhour_weekend
+Ground: wet glossy blue-slate paving stones. Mild rainy Saturday dusk, a stroll in town. A short lilac wrap dress under a cropped blue denim jacket, white low-top sneakers, raindrops on the jacket. Damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a lilac umbrella over her head. Her left hand holds the jacket closed at her chest. She holds nothing else.
+
+## warm_clear_goldenhour_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday sunset at the sea, warm and clear, walking along the shoreline. A short white cotton beach dress with thin straps over a coral bikini, barefoot. Sun-kissed skin, loose salty waves. A peaceful smile. Low deep-golden sunset light from one side. Her right hand holds a pair of flat tan sandals by their straps. Her left hand hangs relaxed at her side, empty.
+
+## warm_cloudy_goldenhour_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Warm cloudy Saturday dusk at the sea, walking along the shoreline. A short white cotton beach dress with thin straps over a coral bikini, barefoot. Hair in a loose high ponytail. Soft pink dusk light. Her right hand holds one large pink seashell. Her left hand hangs relaxed at her side, empty.
+
+## warm_rain_goldenhour_weekend
+Ground: wet glossy blue-slate paving stones. Warm rainy Saturday dusk, back from the sea. A short white cotton beach dress with thin straps over a coral bikini, a short coral rain jacket worn open, white low-top sneakers. Shiny wet legs, damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a white umbrella over her head. Her left hand holds the edge of the jacket at her waist. She holds nothing else.
+
+## hot_clear_goldenhour_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Saturday sunset at the sea, hot and clear, walking along the shoreline. A turquoise bikini top and a short floaty orange skirt, a thin gold anklet, barefoot, golden glowing skin. Salty hair in a loose bun. A blissful smile. Low deep-golden sunset light from one side. Her right hand holds half a coconut with a straw. Her left hand hangs relaxed at her side, empty.
+
+## hot_cloudy_goldenhour_weekend
+Ground: pale golden beach sand with a couple of tiny shells. Hot cloudy Saturday dusk at the sea, walking along the shoreline. A turquoise bikini top and a short floaty orange skirt, a thin gold anklet, barefoot. Hair in a glossy high ponytail. Soft pink dusk light. Her right hand holds a mango ice lolly. Her left hand hangs relaxed at her side, empty.
+
+## hot_rain_goldenhour_weekend
+Ground: wet glossy blue-slate paving stones. Warm summer rain on a Saturday dusk, back from the sea, laughing. A turquoise bikini top and a short floaty orange skirt, a thin gold anklet, a thin glossy orange raincoat worn open, white rubber slides. Wet shiny legs, damp hair ends. Dim light with a warm glow on the wet stones. Her right hand holds a turquoise umbrella over her head. Her left hand holds the edge of the raincoat at her waist. She holds nothing else.
 
 ## cold_clear_evening_weekend
 Ground: ochre cobbles lit warm by a street lamp. Saturday night out on a freezing clear evening. A black sequinned long-sleeve mini dress under a long ivory wool coat worn open, sheer black tights, black suede over-the-knee boots with a slim high stiletto heel, diamond drop earrings, red lips. Glossy loose waves. Warm lamp light, deep shadow on the other side. Her right hand holds a small rose-gold clutch. Her left hand holds the coat edge at her waist. She holds nothing else.
@@ -440,6 +680,54 @@ Ground: ochre cobbles lit warm by a street lamp. Saturday night out, hot cloudy 
 ## hot_rain_evening_weekend
 Ground: wet glossy blue-slate paving stones. Saturday night out in warm summer rain. A short emerald satin slip dress, gold strappy stiletto sandals, gold hoops, wet shiny legs, laughing. Lamp light on the wet stones. Her right hand holds a bright yellow umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
 
+## cold_clear_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a freezing clear Saturday evening, off to dance. A midnight-blue sequinned long-sleeve mini dress under a long white wool coat worn open, sheer black tights, black velvet stiletto pumps, diamond drop earrings, red lips. Glossy loose waves. A sparkling smile. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a small gold clutch. Her left hand holds the coat closed at her chest. She holds nothing else.
+
+## cold_cloudy_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a cold cloudy Saturday evening, off to dance. A midnight-blue sequinned long-sleeve mini dress under a long white wool coat worn open, sheer black tights, black velvet stiletto pumps, diamond drop earrings, red lips. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small gold clutch. Her left hand hangs relaxed at her side, empty.
+
+## cold_rain_lateevening_weekend
+Ground: wet glossy blue-slate paving stones. Late on a cold rainy Saturday evening, off to dance. A midnight-blue sequinned long-sleeve mini dress under a long white wool coat worn open, sheer black tights, black velvet stiletto pumps, diamond drop earrings. Damp hair ends, raindrops on the coat. Warm lamp light on the wet stones. Her right hand holds a midnight-blue umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
+
+## cold_snow_lateevening_weekend
+Ground: fresh white snow. Late on a snowy Saturday evening, off to dance. A midnight-blue sequinned long-sleeve mini dress under a long white wool coat worn open, sheer black tights, black velvet stiletto pumps, diamond drop earrings. Snowflakes in her glossy waves, rosy cheeks, a sparkling smile. Cool night light with a warm lamp glow from one side. Her right hand holds a small gold clutch. Her left hand holds the coat collar closed at her throat. She holds nothing else.
+
+## chilly_clear_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a chilly clear Saturday evening, off to dance. A copper satin mini dress under a black leather biker jacket, sheer black tights, black stiletto pumps, long gold drop earrings. Glossy waves. A confident smile. Warm street-lamp light with a touch of cool moonlight. Her right hand holds a small copper clutch. Her left hand holds the jacket lapel. She holds nothing else.
+
+## chilly_cloudy_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a chilly cloudy Saturday evening, off to dance. A copper satin mini dress under a black leather biker jacket, sheer black tights, black stiletto pumps, long gold drop earrings. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small copper clutch. Her left hand hangs relaxed at her side, empty.
+
+## chilly_rain_lateevening_weekend
+Ground: wet glossy blue-slate paving stones. Late on a chilly rainy Saturday evening, off to dance. A copper satin mini dress under a black leather biker jacket, sheer black tights, black stiletto pumps, long gold drop earrings. Damp hair ends, raindrops on the jacket. Warm lamp light on the wet stones. Her right hand holds a black umbrella over her head. Her left hand holds a small copper clutch. She holds nothing else.
+
+## mild_clear_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a mild clear Saturday evening, dancing. A violet satin corset-style mini dress, black strappy stiletto sandals, diamond studs. Glossy loose waves in motion. A radiant smile. Warm street-lamp light with a touch of cool moonlight. Her right hand is raised above her head in a dance move, empty. Her left hand holds a small black clutch. She holds nothing else.
+
+## mild_cloudy_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a mild cloudy Saturday evening, off to dance. A violet satin corset-style mini dress, black strappy stiletto sandals, diamond studs. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small black clutch. Her left hand rests on her hip. She holds nothing else.
+
+## mild_rain_lateevening_weekend
+Ground: wet glossy blue-slate paving stones. Late on a mild rainy Saturday evening, off to dance. A violet satin corset-style mini dress, black strappy stiletto sandals, diamond studs, a short black trench coat worn open. Damp hair ends, raindrops on the coat. Warm lamp light on the wet stones. Her right hand holds a violet umbrella over her head. Her left hand holds a small black clutch. She holds nothing else.
+
+## warm_clear_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a warm clear Saturday evening, dancing. A bright-yellow satin one-shoulder mini dress, gold strappy stiletto sandals, gold hoops, sun-kissed skin. Glossy loose waves in motion. A radiant smile. Warm street-lamp light with a touch of cool moonlight. Her right hand is raised above her head in a dance move, empty. Her left hand holds a small gold clutch. She holds nothing else.
+
+## warm_cloudy_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a warm cloudy Saturday evening, off to dance. A bright-yellow satin one-shoulder mini dress, gold strappy stiletto sandals, gold hoops. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small gold clutch. Her left hand rests on her hip. She holds nothing else.
+
+## warm_rain_lateevening_weekend
+Ground: wet glossy blue-slate paving stones. Late on a warm rainy Saturday evening, off to dance. A bright-yellow satin one-shoulder mini dress, gold strappy stiletto sandals, gold hoops. Wet shiny legs, damp hair ends. Warm lamp light on the wet stones. Her right hand holds a yellow umbrella over her head. Her left hand holds a small gold clutch. She holds nothing else.
+
+## hot_clear_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a hot clear Saturday evening, a summer party. A white halter-neck mini dress with an open back, red strappy stiletto sandals, long gold earrings, golden glowing skin. Hair up in a loose bun. A radiant smile. Warm street-lamp light with a touch of cool moonlight. Her right hand is raised above her head in a dance move, empty. Her left hand holds a small red clutch. She holds nothing else.
+
+## hot_cloudy_lateevening_weekend
+Ground: ochre cobbles lit warm by a street lamp. Late on a hot cloudy Saturday evening, a summer party. A white halter-neck mini dress with an open back, red strappy stiletto sandals, long gold earrings, dewy skin. Hair in a sleek high ponytail. Warm street-lamp light, deep shadow on the other side. Her right hand holds a strawberry ice cream cone. Her left hand holds a small red clutch. She holds nothing else.
+
+## hot_rain_lateevening_weekend
+Ground: wet glossy blue-slate paving stones. Late on a Saturday evening in warm summer rain, off to a party, laughing. A white halter-neck mini dress with an open back, red strappy stiletto sandals, long gold earrings. Wet shiny legs, damp hair ends. Warm lamp light on the wet stones. Her right hand holds a red umbrella over her head. Her left hand holds a small red clutch. She holds nothing else.
+
 ## cold_clear_night_weekend
 Ground: ochre cobbles lit warm by a street lamp. Very late on Saturday night, freezing and clear, coming home from the party: very sleepy and very happy, eyes almost closed, a dreamy smile, still impeccably dressed. A black sequinned mini dress under a long ivory coat worn open, sheer black tights, black suede over-the-knee boots with a slim high stiletto heel, diamond earrings. Slightly undone waves. Moonlight and a warm lamp glow. Her right hand holds a small rose-gold clutch. Her left hand holds the coat closed at her chest. She holds nothing else.
 
@@ -479,11 +767,20 @@ Very early on a cold morning, just woken up, music on before the day starts. A l
 ## music_cold_morning
 A slow cold morning with music on. A chunky oversized cream knit sweater slipping off one shoulder, black leggings, thick wool socks, no shoes. Hair loose. Fresh morning light. Her right hand holds a cup of coffee. Her left hand holds an open magazine on her knees. She holds nothing else.
 
+## music_cold_midday
+Lunch at home on a cold day, with music on. A fitted cherry-red knit jumper, black leggings, thick cream socks, no shoes. Hair in a low ponytail. Bright window light. Her right hand holds a spoon. Her left hand holds a red bowl of hot soup on her knees. She holds nothing else.
+
 ## music_cold_afternoon
 A cold afternoon curled up with music. A soft sky-blue cashmere jumper dress, sheer black tights, no shoes, legs tucked to one side. Hair in a loose braid. Soft window light. Her right hand holds a cup of tea. Her left hand rests on the armrest. She holds nothing else.
 
+## music_cold_goldenhour
+Back home from work on a cold evening, feet up at last. A black knit mini dress, black opaque tights, no shoes, legs tucked to one side. Hair just let down. Low golden sunset light from one side. Her right hand holds a red mug of hot tea. Her left hand rests on the armrest. She holds nothing else.
+
 ## music_cold_evening
 Home after an evening out on a cold night, still dressed up: a fitted black knit mini dress, sheer black tights, small diamond studs, her heels kicked off on the floor beside the armchair, feet bare. Glossy loose waves, a relaxed smile. Warm lamp light. Her right hand holds a glass of red wine. Her left hand rests on the armrest. She holds nothing else.
+
+## music_cold_lateevening
+Late on a cold evening at home, deep in the music. A long emerald-green velvet robe tied at the waist, warm cream socks, no shoes. Hair loose, eyes closed, a peaceful smile. Warm lamp light. Her right hand holds a blue mug of hot chocolate. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_cold_night
 Late on a cold night, sleepy, one last song. Long-sleeve burgundy silk pyjamas, a soft blanket over her legs, no shoes. Heavy eyelids, a dreamy smile, hair loose. Dim warm lamp light. Her right hand holds a mug of herbal tea. Her left hand rests on the blanket. She holds nothing else.
@@ -494,11 +791,20 @@ Early mild morning, music to wake up. An oversized white T-shirt slipping off on
 ## music_mild_morning
 A mild sunny morning with music. A loose white linen shirt over a lace bralette, short denim shorts, bare feet. Hair loose and glossy. Warm light. Her right hand holds a glass of orange juice. Her left hand rests on the armrest. She holds nothing else.
 
+## music_mild_midday
+Lunch at home on a mild day, with music on. A fitted lemon-yellow T-shirt, a short navy skirt, bare feet. Hair in a loose ponytail. Bright light. Her right hand holds a sandwich, mid-bite. Her left hand holds a small white plate on her knees. She holds nothing else.
+
 ## music_mild_afternoon
 A mild afternoon with music. A fitted ribbed mint-green knit dress, bare legs crossed, no shoes. Hair in a loose braid. Soft light. Her right hand holds an open fashion magazine. Her left hand rests on the armrest. She holds nothing else.
 
+## music_mild_goldenhour
+Back home from work on a mild evening, relaxing with music. A white T-shirt and slim blue jeans, bare feet. Hair just let down. Low golden sunset light from one side. Her right hand holds a pink mug of tea. Her left hand rests on the armrest. She holds nothing else.
+
 ## music_mild_evening
 Home after an evening out, still dressed up: a sequinned rose-gold slip mini dress, small diamond studs, her heels kicked off beside the armchair, feet bare. Glossy waves. Warm lamp light. Her right hand holds a glass of white wine. Her left hand rests on the armrest. She holds nothing else.
+
+## music_mild_lateevening
+Late on a mild evening at home, deep in the music. A long red satin kimono robe tied at the waist, bare feet. Hair loose, eyes closed, a peaceful smile. Warm lamp light. Her right hand holds a small bar of chocolate, one bite missing. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_mild_night
 Late on a mild night, sleepy, music on. A short ivory satin nightdress with lace trim, a light robe open over it, no shoes. Heavy eyelids, hair loose. Dim warm light. Her right hand holds a mug of herbal tea. Her left hand rests on the armrest. She holds nothing else.
@@ -509,11 +815,20 @@ Early on a hot morning, music on. A thin white cotton camisole and tiny pyjama s
 ## music_hot_morning
 A hot morning with music. A tiny coral crop top and short white linen shorts, bare feet, glowing skin. Hair in a high ponytail. Bright light. Her right hand holds an iced coffee with a straw. Her left hand fans her neck with a flat open palm. She holds nothing else.
 
+## music_hot_midday
+A hot midday indoors with music. A short tangerine cotton sundress, bare feet, dewy skin. Hair in a loose bun. Bright light in stripes from the shutters. Her right hand holds a fork. Her left hand holds a white bowl of colourful fruit salad on her knees. She holds nothing else.
+
 ## music_hot_afternoon
 A hot afternoon with music, the shutters half closed. A thin white slip mini dress, bare legs, no shoes, dewy skin. Hair in a loose top knot. Warm dim light in stripes. Her right hand holds a small open paper fan. Her left hand holds a glass of iced lemonade. She holds nothing else.
 
+## music_hot_goldenhour
+Back home from work on a hot evening, cooling down with music. A royal-blue tank top and short white shorts, bare feet, glowing skin. Hair up in a claw clip. Low golden sunset light from one side. Her right hand holds an iced coffee with a straw. Her left hand rests on the armrest. She holds nothing else.
+
 ## music_hot_evening
 Home after a hot evening out, still dressed up: a strapless coral bodycon mini dress, gold hoops and a thin gold chain necklace, her heels kicked off beside the armchair, feet bare. Glowing skin, glossy waves. Warm lamp light. Her right hand holds a glass of white wine. Her left hand rests on the armrest. She holds nothing else.
+
+## music_hot_lateevening
+Late on a hot evening at home, deep in the music. A short turquoise satin robe tied at the waist, bare feet, dewy skin. Hair up in a loose bun, eyes closed, a peaceful smile. Warm lamp light. Her right hand holds an open red paper fan near her neck. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_hot_night
 Late on a hot night, sleepy, music on. A short white satin slip nightdress, no shoes, dewy skin. Heavy eyelids, hair loose. Dim warm light. Her right hand holds a glass of iced water. Her left hand rests on the armrest. She holds nothing else.
@@ -524,11 +839,20 @@ Saturday dawn on a cold day, no rush, music on. A long cream fleece robe over pi
 ## music_cold_morning_weekend
 A lazy cold Saturday morning with music. An oversized chunky red knit sweater, black leggings, thick wool socks, no shoes. Hair loose. Soft light. Her right hand holds a cup of hot chocolate. Her left hand holds a croissant. She holds nothing else.
 
+## music_cold_midday_weekend
+A lazy cold Saturday lunch with music. A chunky turquoise knit jumper, cream leggings, thick wool socks, no shoes. Hair in a braid. Bright window light. Her right hand holds a slice of pizza, mid-bite. Her left hand holds a paper napkin. She holds nothing else.
+
 ## music_cold_afternoon_weekend
 A cold Saturday afternoon curled up with music. A soft cream cable-knit jumper dress, sheer black tights, no shoes, a blanket over her knees. Hair in a braid. Soft window light. Her right hand holds an open paperback book. Her left hand rests on the blanket. She holds nothing else.
 
+## music_cold_goldenhour_weekend
+Saturday dusk on a cold day, home from a walk, music on. A red knit jumper, slim black trousers, thick cream socks, no shoes, a cream blanket over her knees. Rosy cheeks. Low golden light from one side. Her right hand holds a red mug of hot chocolate. Her left hand rests on the blanket. She holds nothing else.
+
 ## music_cold_evening_weekend
 Home after a Saturday night out, still dressed up: an emerald satin mini dress, long gold drop earrings and thin gold bangles, sheer black tights, her heels kicked off beside the armchair. Glossy waves. Warm lamp light. Her right hand holds a glass of champagne. Her left hand rests on the armrest. She holds nothing else.
+
+## music_cold_lateevening_weekend
+Late on a cold Saturday evening, party music at home. A midnight-blue sequinned mini dress, sheer black tights, no shoes, diamond drop earrings. Glossy waves, a big smile. Warm lamp light. Her right hand holds a glass of champagne. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_cold_night_weekend
 Very late on a cold Saturday night, very sleepy, last song. Long-sleeve silk pyjamas in rose pink, a cosy blanket, no shoes. Eyes almost closed, a happy smile. Dim warm light. Her right hand holds a mug of tea. Her left hand rests on the blanket. She holds nothing else.
@@ -539,11 +863,20 @@ Saturday dawn, mild, music on. An oversized white shirt worn as a nightshirt, ba
 ## music_mild_morning_weekend
 A mild Saturday morning with music. A loose pink linen shirt over a white bralette, short white shorts, bare feet. Hair loose. Warm light. Her right hand holds a glass of orange juice. Her left hand holds a croissant. She holds nothing else.
 
+## music_mild_midday_weekend
+A mild Saturday lunch at home with music. A sky-blue cotton shirt with rolled-up sleeves, short white shorts, bare feet. Hair in a high ponytail. Bright light. Her right hand holds a fork. Her left hand holds a white bowl of pasta on her knees. She holds nothing else.
+
 ## music_mild_afternoon_weekend
 A mild Saturday afternoon with music. A short floral wrap dress, bare legs crossed, no shoes. Hair in a loose braid. Soft light. Her right hand holds an open paperback book. Her left hand rests on the armrest. She holds nothing else.
 
+## music_mild_goldenhour_weekend
+Saturday sunset on a mild day, music on. A short lilac wrap dress, bare legs crossed, no shoes. Hair loose and glossy, a dreamy look. Low golden light from one side. Her right hand holds an orange aperitif in a stemmed glass. Her left hand rests on the armrest. She holds nothing else.
+
 ## music_mild_evening_weekend
 Home after a Saturday night out, still dressed up: a burgundy velvet wrap mini dress, a pearl pendant necklace and pearl studs, her heels kicked off beside the armchair, feet bare. Glossy waves. Warm lamp light. Her right hand holds a glass of red wine. Her left hand rests on the armrest. She holds nothing else.
+
+## music_mild_lateevening_weekend
+Late on a mild Saturday evening, party music at home. A violet satin corset-style mini dress, bare feet, diamond studs. Glossy waves, a big smile. Warm lamp light. Her right hand holds a red cocktail in a stemmed glass. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_mild_night_weekend
 Very late on a mild Saturday night, sleepy, music on. A short ivory satin nightdress, no shoes. Heavy eyelids, hair loose. Dim warm light. Her right hand holds a glass of water. Her left hand rests on the armrest. She holds nothing else.
@@ -554,11 +887,20 @@ Saturday dawn on a hot day, music on. A thin white camisole and tiny shorts, bar
 ## music_hot_morning_weekend
 A hot Saturday morning with music, ready for the sea. A red bikini under a sheer white kaftan worn open, bare feet, glowing skin. Hair loose. Bright light. Her right hand holds an iced coffee with a straw. Her left hand rests on the armrest. She holds nothing else.
 
+## music_hot_midday_weekend
+A hot Saturday midday between two swims, music on. An emerald-green bikini, a short white sarong, bare feet, glowing skin. Hair in a wet bun. Bright light. Her right hand holds a slice of watermelon, mid-bite. Her left hand holds a paper napkin. She holds nothing else.
+
 ## music_hot_afternoon_weekend
 A hot Saturday afternoon back from the sea. A tiny turquoise bikini under a short white sarong, bare feet, sun-kissed glowing skin, salty damp hair. Warm light. Her right hand holds a slice of watermelon. Her left hand rests on the armrest. She holds nothing else.
 
+## music_hot_goldenhour_weekend
+Saturday sunset after a day at the sea, music on. A turquoise bikini top and a short floaty orange skirt, bare feet, sun-kissed skin. Salty loose waves. Low golden light from one side. Her right hand holds an orange aperitif in a stemmed glass. Her left hand rests on the armrest. She holds nothing else.
+
 ## music_hot_evening_weekend
 Home after a hot Saturday night out, still dressed up: a short champagne silk slip dress with spaghetti straps and a deep V neckline, long gold drop earrings, her heels kicked off beside the armchair, feet bare. Glowing skin. Warm lamp light. Her right hand holds a glass of champagne. Her left hand rests on the armrest. She holds nothing else.
+
+## music_hot_lateevening_weekend
+Late on a hot Saturday evening, party music at home. A white halter-neck mini dress, bare feet, long gold earrings, glowing skin. Hair up in a loose bun, a big smile. Warm lamp light. Her right hand holds a red cocktail in a stemmed glass. Her left hand rests on the armrest. She holds nothing else.
 
 ## music_hot_night_weekend
 Very late on a hot Saturday night, sleepy, music on. A short white satin slip nightdress, no shoes, dewy skin. Eyes almost closed, a dreamy smile. Dim warm light. Her right hand holds a glass of iced water. Her left hand rests on the armrest. She holds nothing else.
@@ -569,11 +911,20 @@ Ground: dry warm beige and terracotta stone cobbles. Halloween, early morning do
 ## halloween_morning
 Ground: dry warm beige and terracotta stone cobbles. Halloween morning in town. A black fitted turtleneck, a short orange pleated mini skirt, black opaque tights, black leather loafers, small bat-shaped earrings. Hair loose. Fresh light. Her right hand holds a small carved pumpkin by its stem. Her left hand holds a takeaway pumpkin-spice latte with a lid. She holds nothing else.
 
+## halloween_midday
+Ground: dry warm beige and terracotta stone cobbles. Halloween midday in town. A pumpkin-orange knit jumper, a short black corduroy skirt, black opaque tights, black leather loafers, small bat-shaped earrings. Hair in a loose braid. Bright light. Her right hand holds a ghost-shaped white biscuit, mid-bite. Her left hand holds a small orange paper bag of sweets. She holds nothing else.
+
 ## halloween_afternoon
 Ground: dry warm beige and terracotta stone cobbles. Halloween afternoon, shopping for the party. A black leather jacket over a black-and-orange striped knit mini dress, black tights, white low-top sneakers. Hair in a high ponytail. Soft light. Her right hand holds a paper shopping bag with a pointed black witch hat sticking out of it. Her left hand hangs relaxed at her side, empty.
 
+## halloween_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Halloween sunset, going home to get ready for the party. A long black wool coat over an orange-and-black striped knit dress, black opaque tights, black leather loafers. Hair loose. An excited smile. Low deep-golden sunset light from one side. Her right hand holds a carved pumpkin by its handle. Her left hand hangs relaxed at her side, empty.
+
 ## halloween_evening
 Ground: ochre cobbles lit warm by a street lamp. Halloween party, a glamorous witch costume: a fitted black velvet corset mini dress, a tall pointed black witch hat, sheer black stockings, black stiletto pumps, dark red lipstick, glossy waves. Warm street-lamp light, deep shadow on the other side. Her right hand holds a small round black clutch shaped like a cauldron. Her left hand holds a short black wooden wand. She holds nothing else.
+
+## halloween_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late in the evening on Halloween, the party in full swing, a glamorous vampire costume: a black satin mini dress under a long black cape with a deep-red lining, sheer black stockings, black stiletto pumps, dark red lipstick, glossy waves. Warm street-lamp light, deep shadow on the other side. Her right hand holds a red candied apple on a stick. Her left hand holds the edge of the cape. She holds nothing else.
 
 ## halloween_night
 Ground: ochre cobbles lit warm by a street lamp. Late on Halloween night, coming home from the party, sleepy and happy, still in her witch costume: a black velvet corset mini dress, sheer black stockings, black stiletto pumps, the pointed witch hat slightly askew, smudged dark lipstick. Dim warm light. Her right hand holds a small round black cauldron-shaped clutch. Her left hand hangs relaxed at her side, empty.
@@ -584,11 +935,20 @@ Ground: fresh white snow. Christmas dawn, dog walk in the snow. A long white puf
 ## xmas_morning
 Ground: fresh white snow. Christmas morning: a fitted cream cable-knit sweater dress, sheer tights, tan suede loafers, a red bobble hat. Rosy cheeks, a happy smile, snowflakes on her hat. Fresh light. She carries three wrapped presents with big red bows, stacked and held against her chest with both arms. Both her hands are under the stack of presents. She holds nothing else.
 
+## xmas_midday
+Ground: fresh white snow. Christmas midday, on the way to the family lunch. A long white wool coat worn open over a red knit mini dress, sheer black tights, black leather loafers, small gold star earrings. Snowflakes in her hair, a happy smile. Bright snow light. Her right hand holds a red cake box by its gold ribbon. Her left hand is tucked into her coat pocket. She holds nothing else.
+
 ## xmas_afternoon
 Ground: fresh white snow. Christmas afternoon walk: a long red wool coat with a white faux-fur collar, black knit mini dress, sheer black tights, black leather loafers. Snowflakes in her hair. Soft light. Her right hand holds a glossy red gift bag. Her left hand holds a takeaway cup of mulled wine. She holds nothing else.
 
+## xmas_goldenhour
+Ground: fresh white snow. Christmas dusk, walking home after lunch, full and happy. A long forest-green wool coat, a red knit scarf, black opaque tights, black leather loafers. Snowflakes in her loose hair, rosy cheeks. Blue dusk light with a warm glow from one side. Her right hand holds a big red-and-white striped candy cane. Her left hand is tucked into her coat pocket. She holds nothing else.
+
 ## xmas_evening
 Ground: ochre cobbles lit warm by a street lamp. Christmas Eve dinner, dressed up: a red velvet off-the-shoulder mini dress, sheer black tights, black velvet stiletto pumps, diamond drop earrings, red lips, glossy waves. Warm lamp light with soft golden fairy-light glints on her dress. Her right hand holds a small gold clutch. Her left hand holds a small wrapped present with a gold bow. She holds nothing else.
+
+## xmas_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late on Christmas evening, after dinner. An emerald-green velvet long-sleeve mini dress, sheer black tights, gold stiletto pumps, gold star earrings, red lips, glossy waves. A serene, happy smile. Warm lamp light with soft golden glints. Her right hand holds a small wrapped present with a red bow. Her left hand holds a small gold clutch. She holds nothing else.
 
 ## xmas_night
 Ground: ochre cobbles lit warm by a street lamp. Late on Christmas night, walking home, sleepy and happy: the red velvet off-the-shoulder mini dress, sheer black tights, black velvet stiletto pumps, a camel coat worn open, a dreamy smile. Dim warm light. Her right hand holds a small gold clutch. Her left hand holds the coat closed at her chest. She holds nothing else.
@@ -599,11 +959,20 @@ Ground: ochre cobbles lit warm by a street lamp. Dawn on New Year's Day, walking
 ## newyear_morning
 Ground: dry warm beige and terracotta stone cobbles. New Year's Day morning, slept late, out for breakfast. A long cream wool coat over oatmeal loungewear, oversized black sunglasses, white low-top sneakers, messy bun. A tired happy smile. Soft light. Her right hand holds a takeaway coffee cup with a lid. Her left hand holds a croissant. She holds nothing else.
 
+## newyear_midday
+Ground: dry warm beige and terracotta stone cobbles. New Year's Day midday, a late brunch in town. A long powder-blue wool coat over a white roll-neck and slim blue jeans, white low-top sneakers, black sunglasses. Hair in a loose bun. A tired happy smile. Soft winter light. Her right hand holds a waffle in a paper napkin, mid-bite. Her left hand holds a takeaway coffee cup with a lid. She holds nothing else.
+
 ## newyear_afternoon
 Ground: dry warm beige and terracotta stone cobbles. New Year's Day afternoon stroll. A camel coat over a black turtleneck and slim jeans, black leather loafers, a cream knit scarf. Hair loose. Calm, content. Soft winter light. Her right hand holds a takeaway hot chocolate with a lid. Her left hand is tucked into her coat pocket. She holds nothing else.
 
+## newyear_goldenhour
+Ground: dry warm beige and terracotta stone cobbles. Sunset on the last day of the year, last errands before the party. A long ruby-red wool coat over a black turtleneck and slim black trousers, black leather loafers. Hair loose and glossy. An excited smile. Low deep-golden sunset light from one side. Her right hand holds a dark-green champagne bottle with gold foil by its neck. Her left hand is tucked into her coat pocket. She holds nothing else.
+
 ## newyear_evening
 Ground: ochre cobbles lit warm by a street lamp. New Year's Eve party, dressed to sparkle: a gold sequinned mini dress with thin straps, gold strappy stiletto sandals, long diamond drop earrings, glossy waves, a glamorous smile. Warm lamp light with golden sparkle on the sequins. Her right hand holds a champagne flute. Her left hand holds a small gold clutch. She holds nothing else.
+
+## newyear_lateevening
+Ground: ochre cobbles lit warm by a street lamp. Late in the evening on New Year's Eve, minutes before midnight. A gold sequinned mini dress with thin straps, gold strappy stiletto sandals, long diamond drop earrings, a small gold paper party crown, a few confetti on her shoulders. Glossy waves, a radiant smile. Warm lamp light with golden sparkle on the sequins. Her right hand holds a lit sparkler. Her left hand holds a small gold clutch. She holds nothing else.
 
 ## newyear_night
 Ground: ochre cobbles lit warm by a street lamp. The first hours of the new year, walking home, very sleepy but happy: the gold sequinned mini dress, gold strappy stiletto sandals, a few confetti in her hair, a paper party crown slightly askew, smudged lipstick, a dreamy half-smile. Very dim warm light. Her right hand holds a small gold clutch. Her left hand hangs relaxed at her side, empty.

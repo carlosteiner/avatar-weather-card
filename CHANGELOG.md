@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.15 (2026-12-22)
+- Background editor: the protected areas are now **ellipses**. Drag the dot in the middle to move one, the squares at the sides to resize it (width and height separately), the round handle above to turn it (hold Shift for steps of 15°); Delete removes the selected one. Circles saved by 0.3.14 open as before.
+- Background editor: the two pictures are as big as the window allows (they were a fixed 300 px high), the pop-up is wider and the controls sit to the right of the pictures (below them on a narrow window), so nothing needs scrolling. New *Preview background*: look at the result on the checkerboard, white, black, red, green, blue or pink (only a preview; the choice is remembered).
+- Background editor: **Automatic base** finds the ellipse of the plinth or patch of ground she stands on and protects it, ready to be adjusted with the handles.
+- Background removal now works in **two phases**: first all or nothing (a pixel close to the background colour goes, any other stays whole, so there are no half-transparent patches inside the figure), then the edge is softened by a few pixels. New **Edge softness** slider (0-4 px, default 1, 0 = hard edge); the defaults are now tolerance 45, gap size 3, saved with the picture; the same in the server-side cut of plain uploads.
+- The server-side cut of plain uploads now follows the same gap-size rule as the editor (before, it used a fixed rule, so closed gaps such as the one under an armchair could stay grey until the picture was opened and saved in the editor).
+- Background editor: an **eraser**, the opposite of protecting. Hold **F** (or press *Erase pixels*) and click or drag to make single pixels transparent; brush size 1-12 px, *Undo last* and *Remove all*. Protected areas win over it (nothing inside them is erased); it is saved with the picture.
+- **Times of day:** the night can now start before midnight (for example 22:00); before, only times after midnight were accepted. The evening set by hand can also start after 22:00.
+- **Optional times of day:** midday, sunset (golden hour) and late evening can be switched on in *Settings → Times of day*, each with pictures of its own. All off by default, so a complete set is still 195 pictures; where a picture is missing the closest one is used. The built-in prompts have a scene for every new picture (123), and the instructions for an AI explain these times and list the scenes missing in the set's file.
+
 ## 0.3.14 (2026-12-07)
 - **Forecast:** tap the card to see the temperature of the next 24 hours as a chart (time, icon and value every 3 hours, chance of rain) and the next 7 days with a temperature range bar, the current temperature and the chance of rain. Nothing scrolls; a low card shows fewer days. Tap again to go back.
 - **Music queue** (Sonos): tap the music view to see the queue, one line per song with title, artist and album, and tap a song to play it.

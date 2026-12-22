@@ -74,8 +74,23 @@ Weather pictures: `<temperature>_<sky>_<time>` and the same name plus `_weekend`
 |---|---|
 | temperature | `cold` (below about 10 °C, freezing included), `chilly` (10–17), `mild` (17–23), `warm` (23–29), `hot` (29 and above, heatwave included). The user can move these limits. |
 | sky | `clear` (sun by day, stars by night), `cloudy` (also fog and wind), `rain` (also storms and hail), `snow` (only with `cold`) |
-| time | `earlymorning` (dawn, before work), `morning` (until about 15:00), `afternoon` (including the golden hour before sunset), `evening` (and late evening), `night` (after about 01:00; no `cloudy` at night) |
+| time | `earlymorning` (dawn, before work), `morning` (until about 15:00), `afternoon` (including the golden hour before sunset), `evening` (and late evening), `night` (usually after about 01:00; no `cloudy` at night). Optional: `midday`, `goldenhour`, `lateevening` (see below) |
 | `_weekend` | weekends and public holidays: more relaxed, an outing, a hobby. Without it: a working day (going to work, errands, back home). |
+
+#### The optional times of day
+
+The user can switch on three more times of day. Write them **only when their names are in the list** at the end; each one then has
+weather, weekend, music and special-day pictures like the other times.
+
+| time | when | ideas for a working day | ideas for the weekend |
+|---|---|---|---|
+| `midday` | around lunch; the `morning` then ends at about 12:00 | the lunch break: a sandwich, a takeaway soup, a salad; bright high light | lunch on a hike, at the sea, or in town when it rains |
+| `goldenhour` | the last light before the sunset, until the evening starts; the `afternoon` then ends earlier | going home from work: a bag on one shoulder, flowers or bread in one hand; low golden light, soft dusk light when cloudy | a stroll in town, a walk along the beach at sunset |
+| `lateevening` | the last hours before the night; the `evening` then ends earlier | after dinner, out of the theatre or the cinema; street-lamp light | dancing, a party |
+
+Make each of them clearly different from the times next to it: another activity and other clothes, not the afternoon picture with
+another light. `lateevening` is still awake and lively; `night` is sleepy and on the way home. In the music pictures: lunch at home
+(`midday`), just back home (`goldenhour`), deep in the music (`lateevening`).
 
 Music pictures: `music_<temperature>_<time>` and `..._weekend`, with only three temperatures: `cold` (cold and chilly), `mild`,
 `hot` (warm and hot). The character sits and listens to music: dress for being at home at that temperature and time.
@@ -112,6 +127,15 @@ Pictures end up with a transparent background (a flat chroma-key colour is remov
   sage, olive, khaki or taupe; nothing transparent (clear umbrellas, plastic raincoats). These are punched out with the background: every pixel of that colour is removed, also in the gaps between legs and arms.
 
 Keep the user's choice and the exact colour unless they ask to change them.
+
+## Adding only the missing pictures
+
+When the user only wants the scenes that are still missing (for example after switching on an optional time of day), keep every existing
+section exactly as it is, write the missing ones in the same style and for the same character, and still answer with the
+**complete file**: loading a file replaces the whole old one.
+
+If the file is too long for one answer, stop at the end of a section and go on from the next one when the user says "continue",
+without repeating anything. The user joins the parts into one text file.
 
 ## Changing the character
 

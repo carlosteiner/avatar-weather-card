@@ -190,10 +190,33 @@ for y in range(300, 420):
     for x in range(180, 220): im.putpixel((x, y), (128, 128, 128, 255))           # closed gap (leg gap): goes
 for y in range(150, 156):
     for x in range(160, 166): im.putpixel((x, y), (134, 134, 134, 255))           # small grey-ish detail: stays
-out = images.remove_background(im)
+out = images.remove_background(im, images.DEFAULT_TOLERANCE, images.DEFAULT_FEATHER, 15)   # gap 15: a 6 px grey detail on a small test picture is not a gap
 a = out.getchannel("A")
 assert a.getpixel((10, 10)) == 0 and a.getpixel((200, 360)) == 0 and a.getpixel((200, 200)) == 255 and a.getpixel((162, 152)) == 255
 assert images.remove_background(im, 0).getchannel("A").getpixel((10, 10)) == 0
+# two phases: all or nothing, then the edge is softened by `feather` pixels
+hard = images.remove_background(im, 50, 0).getchannel("A")
+assert set(hard.getdata()) <= {0, 255}, "feather 0 must give only 0 and 255"
+for f in (1, 2, 4):
+    af = images.remove_background(im, 50, f).getchannel("A")
+    vals = sorted(set(af.getdata())); assert vals[0] == 0 and vals[-1] == 255 and len(vals) == f + 2, (f, vals)
+    assert af.getpixel((200, 200)) == 255 and af.getpixel((10, 10)) == 0            # the inside stays whole, the background is gone
+    assert af.getpixel((150, 300)) == round(255 / (f + 1))                          # the first pixel in from the edge of the body
+assert images._clean_bg({"feather": 9})["feather"] == 4 and images._clean_bg({"feather": -3})["feather"] == 0 and images._clean_bg({})["feather"] == 1
+assert images._clean_bg({"feather": "x"})["feather"] == 1
+print("  ok   background removal in two phases: all or nothing, then edge softening 0..4 px")
+# the gap size: a thin slit is kept, a wide opening goes, 0 removes every gap (like the editor)
+gp = Image.new("RGBA", (400, 600), (128, 128, 128, 255))
+for y in range(100, 560):
+    for x in range(100, 300): gp.putpixel((x, y), (120, 60, 30, 255))
+for y in range(300, 420):
+    for x in range(190, 193): gp.putpixel((x, y), (128, 128, 128, 255))        # thin slit, 3 px
+    for x in range(230, 270): gp.putpixel((x, y), (128, 128, 128, 255))        # wide gap, 40 px
+sl, wd = (images.remove_background(gp, 45, 0, 20).getchannel("A").getpixel(p) for p in ((191, 360), (250, 360)))
+assert sl == 255 and wd == 0, ("hole 20", sl, wd)
+sl, wd = (images.remove_background(gp, 45, 0, 0).getchannel("A").getpixel(p) for p in ((191, 360), (250, 360)))
+assert sl == 0 and wd == 0, ("hole 0", sl, wd)
+print("  ok   gap size: thin slit kept, wide gap removed, 0 = all")
 wide = im.copy()
 for y in range(540, 600):
     for x in range(400): wide.putpixel((x, y), (230, 230, 230, 255))              # ground reaching both sides
@@ -207,7 +230,7 @@ for _y in range(60, 460):
     for _x in range(120, 180): _op.putpixel((_x, _y), (150, 40, 40, 255))
 _b = io.BytesIO(); _op.save(_b, "PNG"); _raw = _b.getvalue()
 _slot = _lib.add("mild_clear_afternoon", _raw)
-assert _slot["orig"] == 1 and _slot["bg"] == {"color": "", "tol": 50, "hole": 15}
+assert _slot["orig"] == 1 and _slot["bg"] == {"color": "", "tol": 45, "hole": 3, "feather": 1}
 assert _lib.original("mild_clear_afternoon") == (_raw, "image/png") and _lib.original("../x") is None
 assert not any(p.suffix == ".orig" for p in (_root / "sets" / "t").iterdir())            # not in the served folder
 _cut = Image.new("RGBA", (300, 500), (0, 0, 0, 0))
@@ -215,7 +238,7 @@ for _y in range(60, 460):
     for _x in range(120, 180): _cut.putpixel((_x, _y), (150, 40, 40, 255))
 _b2 = io.BytesIO(); _cut.save(_b2, "PNG")
 _slot = _lib.add("mild_clear_afternoon", _b2.getvalue(), original=_raw, params={"color": "#808080", "tol": 30, "hole": 5})
-assert _slot["bg"] == {"color": "#808080", "tol": 30, "hole": 5}
+assert _slot["bg"] == {"color": "#808080", "tol": 30, "hole": 5, "feather": 1}
 _lib.add("hot_clear_evening", _b2.getvalue())                                          # a transparent upload keeps no original
 assert "orig" not in _lib.listing()["slots"]["hot_clear_evening"] and _lib.original("hot_clear_evening") is None
 _lib.delete("mild_clear_afternoon"); assert _lib.original("mild_clear_afternoon") is None
@@ -224,7 +247,14 @@ _bad = [[1, 2], [1, 2, 0], [1, 2, float("nan")], [1, 2, float("inf")], [1, "2", 
 assert "keep" not in images._clean_bg({"keep": _bad}) and "keep" not in images._clean_bg({"keep": "all"}) and "keep" not in images._clean_bg({})
 assert len(images._clean_bg({"keep": [[1, 1, 5]] * 500})["keep"]) == images.MAX_KEEP
 assert images._clean_bg({"keep": [[1e12, -1e12, 1e12]]})["keep"] == [[9000, -9000, 9000]]
-assert images._clean_bg({"tol": float("inf")})["tol"] == 50
+assert images._clean_bg({"tol": float("inf")})["tol"] == 45
+assert images._clean_bg({"erase": [[1, 5, 5], [3, 10.4, 20.6, 11, 21], [99, 1, 1], [2, 1], "x", [2, 1, 2, 3], [0, -4, 7e9]]})["erase"] == [[1, 5, 5], [3, 10, 21, 11, 21], [12, 1, 1], [1, 0, 9000]]
+assert "erase" not in images._clean_bg({"erase": [[2, 1], [2, 1, 2, 3], "x"]}) and "erase" not in images._clean_bg({})
+assert len(images._clean_bg({"erase": [[1, 1, 1]] * 3000})["erase"]) == images.MAX_ERASE_STROKES
+assert sum(len(st) // 2 for st in images._clean_bg({"erase": [[1] + [5] * 1000] * 40})["erase"]) <= images.MAX_ERASE_POINTS
+print("  ok   eraser strokes are validated and limited")
+assert images._clean_bg({"keep": [[10.4, 20.6, 30, 12.2], [5, 5, 40, 10, 0.5236789], [5, 5, 40, 10, 7.0]]})["keep"] == [[10, 21, 30, 12], [5, 5, 40, 10, 0.5237], [5, 5, 40, 10, 0.7168]]   # ellipses, turned
+assert "keep" not in images._clean_bg({"keep": [[1, 2, 5, 0], [1, 2, 5, 3, float("nan")], [1, 2, 5, 3, 4, 5]]})
 _sh.rmtree(_root, ignore_errors=True)
 print("  ok   originals kept outside the served folder, settings stored, removed on delete")
 print("ALL OK")

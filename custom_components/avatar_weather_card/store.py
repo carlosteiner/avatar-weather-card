@@ -14,6 +14,8 @@ DATE_RE = re.compile(r"^(\d{4}-)?\d{2}-\d{2}( \d{2}:\d{2})?$")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 NAME_RE = re.compile(r"^[a-z0-9_]{1,32}$")
 
+EXTRA_MOMENTS = ("midday", "goldenhour", "lateevening")
+
 DEFAULTS = {
     "weather_sources": [],
     "options": {
@@ -31,6 +33,7 @@ DEFAULTS = {
         "follow_dusk": True,             # evening starts at sunset (+ offset) instead of the fixed EVENING time
         "dusk_offset": 0,                # evening begins this many minutes after the real sunset (negative = before)
         "golden_minutes": 60,            # golden hour = this many minutes before sunset
+        "extra_moments": [],             # optional times of day with pictures of their own: midday, goldenhour, lateevening
         "sun_entity": "sun.sun",
         "temp_bands": {"heatwave": 35, "hot": 29, "warm": 23, "mild": 17, "chilly": 10, "cold": 2},
     },
@@ -90,8 +93,18 @@ def validate(cfg: dict) -> dict:
                 raise ValueError(f"{label} {k}: use HH:MM")
             out["options"][key][k] = v
         m = {k: int(v[:2]) * 60 + int(v[3:]) for k, v in out["options"][key].items()}
-        if not (m["NIGHT"] < m["EARLYMORNING"] < m["MORNING"] < m["MIDDAY"] < m["AFTERNOON"] < m["EVENING"] < m["LATEEVENING"]):
-            raise ValueError(f"{label} must be in order: night < early morning < morning < midday < afternoon < evening < late evening")
+        # When the evening follows the sunset its fixed time is not used (nor shown), so it does not have to be in order.
+        before = "AFTERNOON" if op.get("follow_dusk", True) else "EVENING"
+        order = ["EARLYMORNING", "MORNING", "MIDDAY", "AFTERNOON"] + (["EVENING"] if before == "EVENING" else []) + ["LATEEVENING"]
+        if any(m[a] >= m[b] for a, b in zip(order, order[1:])):
+            raise ValueError(f"{label} must be in order: early morning < morning < midday < afternoon < evening < late evening")
+        # The night starts after midnight (before the early morning) or before midnight (after the evening).
+        if not (m["NIGHT"] < m["EARLYMORNING"] or m["NIGHT"] > m[before]):
+            raise ValueError(f"{label}: the night must start after the {before.lower()} or, past midnight, before the early morning")
+    xm = op.get("extra_moments", [])
+    if not isinstance(xm, list) or any(x not in EXTRA_MOMENTS for x in xm):
+        raise ValueError("extra_moments: only " + ", ".join(EXTRA_MOMENTS))
+    out["options"]["extra_moments"] = [x for x in EXTRA_MOMENTS if x in xm]
     out["options"]["free_moments_enabled"] = bool(op.get("free_moments_enabled", False))
     out["options"]["follow_dawn"] = bool(op.get("follow_dawn", False))
     out["options"]["follow_dusk"] = bool(op.get("follow_dusk", True))

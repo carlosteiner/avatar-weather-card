@@ -2,7 +2,7 @@
 // saved as a transparent picture, the original is kept so the cut can be redone with other settings.
 //
 // What goes: the colour connected to the top edge and to the sides (so the grey of a coat stays), plus the closed gaps of that colour
-// (between legs and arms) that are at least `hole` big. The edge is softened and cleaned of the background halo.
+// (between legs and arms) that are at least `hole` big. Phase 1 is all or nothing, phase 2 softens the edge by a few pixels.
 
 /** The colour of the border (top edge and upper part of the sides) and how much of the border is that colour (0..1). */
 export function detectColor(d, w, h) {
@@ -50,12 +50,13 @@ function thickness(m, w, h) {
 /**
  * @param src   RGBA pixels (Uint8ClampedArray) of the picture with its background
  * @param color [r, g, b] of the background
- * @param tol   0..100 (50 = default): how far from the colour a pixel may be and still count as background
- * @param hole  0..100 (15 = default): how thick a closed gap must be to be removed (0 = every gap, 100 = only wide ones)
- * @param keep  protected circles [[x, y, radius], ...] in picture pixels: nothing inside them is removed
+ * @param tol   0..100 (45 = default): how far from the colour a pixel may be and still count as background
+ * @param hole  0..100 (3 = default): how thick a closed gap must be to be removed (0 = every gap, 100 = only wide ones)
+ * @param keep  protected shapes (see `shape`): [[x, y, radius] | [cx, cy, rx, ry, angle], ...] in picture pixels, nothing inside them is removed
+ * @param feather 0..4: phase 2, the edge softening in pixels (0 = hard edge)
  * @returns {data, ground}: RGBA pixels with the new alpha; ground = true when the ground reaches both sides of the picture
  */
-export function cutBackground(src, w, h, color, tol, hole, keep = []) {
+export function cutBackground(src, w, h, color, tol, hole, keep = [], feather = 1) {
   const n = w * h, [R, G, B] = color;
   const k = Math.max(0.1, tol) / 50, lo = Math.max(2, 14 * k), hi = Math.max(lo + 4, 36 * k);
   const dist = new Uint8Array(n);
@@ -110,36 +111,124 @@ export function cutBackground(src, w, h, color, tol, hole, keep = []) {
       if (y - 2 >= 0 && y - 2 < h) zone[(y - 2) * w + x] = c > 0 ? 1 : 0;
     }
   }
-  // 4. alpha, and the background colour taken out of the semi-transparent edge pixels: c = (c - bg * (1 - a)) / a
-  const out = new Uint8ClampedArray(n * 4), span = hi - lo;
+  // 4. phase 1, all or nothing: a pixel of the zone is removed when it is within the tolerance of the background colour, else it stays whole
+  const out = new Uint8ClampedArray(n * 4), thr = (lo + hi) / 2;
   for (let p = 0, i = 0; p < n; p++, i += 4) {
-    let a = 255;
-    if (zone[p]) { const d = dist[p]; a = d <= lo ? 0 : d >= hi ? 255 : Math.round(((d - lo) * 255) / span); }
-    if (a > 0 && a < 255) {
-      const f = a / 255;
-      out[i] = (src[i] - R * (1 - f)) / f; out[i + 1] = (src[i + 1] - G * (1 - f)) / f; out[i + 2] = (src[i + 2] - B * (1 - f)) / f;
-    } else { out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; }
-    out[i + 3] = a;
+    out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2];
+    out[i + 3] = zone[p] && dist[p] <= thr ? 0 : 255;
   }
-  keepCircles(out, src, w, h, keep);
+  keepShapes(out, src, w, h, keep);
+  featherEdge(out, w, h, feather);
   return { data: out, ground: groundOnBothSides(out, w, h) };
 }
 
-/** Puts the original pixels, fully opaque, back inside the protected circles [[x, y, radius], ...]. Changes `out`. */
-export function keepCircles(out, src, w, h, circles) {
-  for (const [cx, cy, r] of circles) {
-    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) {
+/** Protected shapes are ellipses [cx, cy, rx, ry, angle] in picture pixels (angle in radians, turning clockwise on screen).
+ *  [x, y, r] is a circle and [cx, cy, rx, ry] an ellipse that is not turned: older saved pictures have those. */
+export function shape(c) {
+  const [cx, cy, rx, ry = rx, an = 0] = c;
+  return [cx, cy, rx, ry, an];
+}
+
+/** Puts the original pixels, fully opaque, back inside the protected shapes. Changes `out`. */
+export function keepShapes(out, src, w, h, shapes) {
+  for (const s of shapes) {
+    const [cx, cy, rx, ry, an] = shape(s);
+    if (!(rx > 0 && ry > 0)) continue;
+    const ca = Math.cos(an), sa = Math.sin(an);
+    const hx = Math.sqrt(rx * rx * ca * ca + ry * ry * sa * sa), hy = Math.sqrt(rx * rx * sa * sa + ry * ry * ca * ca);   // the box around it
+    for (let y = Math.max(0, Math.floor(cy - hy)); y <= Math.min(h - 1, Math.ceil(cy + hy)); y++) {
+      let from, to;
+      if (an) {   // turned: test every pixel of the row inside the box
+        from = Math.max(0, Math.floor(cx - hx)); to = Math.min(w - 1, Math.ceil(cx + hx));
+        for (let x = from; x <= to; x++) {
+          const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * ca + dy * sa) / rx, v = (-dx * sa + dy * ca) / ry;
+          if (u * u + v * v <= 1) { const i = (y * w + x) * 4; out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = 255; }
+        }
+        continue;
+      }
       const dy = y + 0.5 - cy;
-      if (dy * dy > r * r) continue;
-      const half = Math.sqrt(r * r - dy * dy);      // the part of this row that is inside the circle
-      const from = Math.max(0, Math.ceil(cx - half - 0.5)), to = Math.min(w - 1, Math.floor(cx + half - 0.5));
+      if (dy * dy > ry * ry) continue;
+      const half = rx * Math.sqrt(1 - dy * dy / (ry * ry));      // the part of this row that is inside the ellipse
+      from = Math.max(0, Math.ceil(cx - half - 0.5)); to = Math.min(w - 1, Math.floor(cx + half - 0.5));
       for (let i = (y * w + from) * 4; i <= (y * w + to) * 4; i += 4) { out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = 255; }
     }
   }
+}
+export const keepCircles = keepShapes;   // the old name
+
+/** Finds the ellipse of the base she stands on (a plinth, a patch of ground): the left and right ends in the lowest part of the
+ *  figure give its width, the lowest point in the middle its depth. Returns [cx, cy, rx, ry, 0] or null. `color` is the background. */
+export function detectPedestal(d, w, h, color) {
+  const th = 30, mask = new Uint8Array(w * h), rows = new Int32Array(h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = (y * w + x) * 4;
+    if (d[p + 3] > 8 && (Math.abs(d[p] - color[0]) > th || Math.abs(d[p + 1] - color[1]) > th || Math.abs(d[p + 2] - color[2]) > th)) { mask[y * w + x] = 1; rows[y]++; }
+  }
+  let ymin = -1, ymax = -1;
+  for (let y = 0; y < h; y++) if (rows[y] >= 3) { if (ymin < 0) ymin = y; ymax = y; }
+  if (ymin < 0 || ymax - ymin < 100) return null;
+  const y0 = ymax - Math.round(0.12 * (ymax - ymin)), minX = {}, maxX = {};
+  let xl = w, xr = -1;
+  for (let y = y0; y <= ymax; y++) {
+    let a = -1, b = -1;
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) { a = x; break; }
+    for (let x = w - 1; x >= 0; x--) if (mask[y * w + x]) { b = x; break; }
+    if (a < 0) continue;
+    minX[y] = a; maxX[y] = b; if (a < xl) xl = a; if (b > xr) xr = b;
+  }
+  if (xr - xl < 60) return null;
+  const ys = Object.keys(minX).map(Number).filter((y) => minX[y] <= xl + 1 || maxX[y] >= xr - 1).sort((m, n) => m - n);
+  if (!ys.length) return null;
+  const cy = ys[Math.floor(ys.length / 2)], cx = (xl + xr) / 2, half = Math.max(4, 0.05 * (xr - xl));
+  let by = -1;
+  for (let y = ymax; y >= y0 && by < 0; y--) for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) if (mask[y * w + x]) { by = y; break; }
+  if (by < 0) return null;
+  const rx = (xr - xl) / 2 + 2, ry = by - cy + 2;
+  if (ry < 6 || ry > rx) return null;
+  return [Math.round(cx), Math.round(cy), Math.round(rx), Math.round(ry), 0];
 }
 
 export function groundOnBothSides(d, w, h) {
   let left = false, right = false;
   for (let y = Math.floor(h * 0.6); y < h; y++) { if (d[(y * w) * 4 + 3] > 128) left = true; if (d[(y * w + w - 1) * 4 + 3] > 128) right = true; }
   return left && right;
+}
+
+/** Phase 2: the opaque pixels within `f` pixels (8-neighbour distance) of a transparent one get an alpha that grows with the distance. In place. */
+export function featherEdge(d, w, h, f) {
+  f = Math.max(0, Math.min(4, Math.round(f) || 0));
+  if (!f) return;
+  const n = w * h, dd = new Uint8Array(n);
+  for (let p = 0; p < n; p++) dd[p] = d[p * 4 + 3] === 0 ? 0 : 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x; let v = dd[p]; if (!v) continue;
+    if (x > 0) v = Math.min(v, dd[p - 1] + 1);
+    if (y > 0) { v = Math.min(v, dd[p - w] + 1); if (x > 0) v = Math.min(v, dd[p - w - 1] + 1); if (x < w - 1) v = Math.min(v, dd[p - w + 1] + 1); }
+    dd[p] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const p = y * w + x; let v = dd[p]; if (!v) continue;
+    if (x < w - 1) v = Math.min(v, dd[p + 1] + 1);
+    if (y < h - 1) { v = Math.min(v, dd[p + w] + 1); if (x < w - 1) v = Math.min(v, dd[p + w + 1] + 1); if (x > 0) v = Math.min(v, dd[p + w - 1] + 1); }
+    dd[p] = v;
+  }
+  for (let p = 0; p < n; p++) if (dd[p] > 0 && dd[p] <= f) d[p * 4 + 3] = Math.round((255 * dd[p]) / (f + 1));
+}
+
+/** The eraser: strokes [size, x0, y0, x1, y1, ...] in picture pixels; every pixel within `size` / 2 of the path becomes transparent (size 1 = the pixel itself). In place. */
+export function eraseStrokes(d, w, h, strokes) {
+  for (const st of strokes) {
+    const r = st[0] / 2, r2 = r * r, k = Math.ceil(r);
+    const stamp = (cx, cy) => {
+      for (let y = Math.max(0, cy - k); y <= Math.min(h - 1, cy + k); y++) for (let x = Math.max(0, cx - k); x <= Math.min(w - 1, cx + k); x++) {
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2) d[(y * w + x) * 4 + 3] = 0;
+      }
+    };
+    let px = st[1], py = st[2]; stamp(px, py);
+    for (let i = 3; i + 1 < st.length; i += 2) {
+      const x1 = st[i], y1 = st[i + 1], n = Math.max(Math.abs(x1 - px), Math.abs(y1 - py));
+      for (let j = 1; j <= n; j++) stamp(Math.round(px + ((x1 - px) * j) / n), Math.round(py + ((y1 - py) * j) / n));
+      px = x1; py = y1;
+    }
+  }
 }

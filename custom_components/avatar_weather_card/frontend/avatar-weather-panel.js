@@ -1,22 +1,26 @@
 // Avatar Weather Card - admin panel: settings, prompts, images.
-import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.14";
-import { detectColor, isOpaque, cutBackground, keepCircles, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.14";
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, MUSIC_TEMPS } from "./selector.js?v=0.3.14";
-import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.14";
-const VER = "0.3.14";
+import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.15-5";
+import { detectColor, isOpaque, cutBackground, featherEdge, eraseStrokes, keepShapes, shape, detectPedestal, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.15-5";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, momentsInUse, MUSIC_TEMPS } from "./selector.js?v=0.3.15-5";
+import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.15-5";
+const VER = "0.3.15-5";
 // The cells of the Images grid (2026-11-08 reduction): 5 temperatures x 4 skies x 5 moments, snow only when cold, no cloudy at night,
 // the same cells on the weekend; music: 3 temperatures x 5 moments x weekday/weekend; special days: <id>_<moment>.
 // The finer names (freezing, heatwave, fog, wind, storm, hail, sleet, snowstorm, midday, goldenhour, lateevening) are still valid
-// file names and still chosen by the selector, but the grids no longer ask for them.
+// file names and still chosen by the selector, but the grids no longer ask for them. The grids ask for midday, goldenhour and
+// lateevening only when they are switched on (options.extra_moments); each adds 41 cells with the three default special days.
 const TEMPS = ["cold", "chilly", "mild", "warm", "hot"];
 const SKIES = ["clear", "cloudy", "rain", "snow"];
-const MOM = ["earlymorning", "morning", "afternoon", "evening", "night"];
+const momLabels = (extra) => { const on = (m) => (extra || []).includes(m); return {
+  earlymorning: "Early morning", morning: on("midday") ? "Morning" : "Morning (and midday)", midday: "Midday",
+  afternoon: on("goldenhour") ? "Afternoon" : "Afternoon (and golden hour)", goldenhour: "Sunset (golden hour)",
+  evening: on("lateevening") ? "Evening" : "Evening (and late evening)", lateevening: "Late evening", night: "Night" }; };
 const NIGHT_SKY = { clear: 1, rain: 1, snow: 1 };                    // at night cloudy looks like clear
 const plaus = (t, k, m) => (k !== "snow" || t === "cold") && (m !== "night" || NIGHT_SKY[k]);
 const nameOf = (temp, sky, mom, wk) => `${temp}_${sky}_${mom}${wk ? "_weekend" : ""}`;
 // Every picture name the grids ask for, in the order of the prompt file.
-function cellNames(events) {
-  const out = [];
+function cellNames(events, extra) {
+  const out = [], MOM = momentsInUse(extra);
   for (const wk of [false, true]) for (const m of MOM) for (const t of TEMPS) for (const k of SKIES) if (plaus(t, k, m)) out.push(nameOf(t, k, m, wk));
   for (const wk of [false, true]) for (const t of MUSIC_TEMPS) for (const m of MOM) out.push(`music_${t}_${m}${wk ? "_weekend" : ""}`);
   for (const e of events) for (const m of MOM) out.push(`${e}_${m}`);
@@ -241,7 +245,7 @@ class AvatarWeatherPanel extends HTMLElement {
                 background:repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 50%/18px 18px }
         dialog.lb figcaption { display:flex; align-items:center; gap:12px; margin-top:10px } dialog.lb code { font-size:13px; overflow-wrap:anywhere }
         dialog.lb .lbtools { margin-left:auto; display:flex; gap:6px; align-items:center } dialog.lb .lbtools button { padding:4px 11px; min-width:34px } dialog.lb .lbz1 { min-width:58px !important }
-        dialog.lb .lbdel { color:var(--error-color,#db4437); border-color:var(--error-color,#db4437) } dialog.lb [hidden] { display:none } dialog.lb.ed .lbstage, dialog.lb.ed .lbtools button:not(.lbclose) { display:none } dialog.lb .lbed { width:min(860px, calc(100vw - 64px)) } dialog.lb .lbcount { opacity:.7; font-size:13px; white-space:nowrap }
+        dialog.lb .lbdel { color:var(--error-color,#db4437); border-color:var(--error-color,#db4437) } dialog.lb [hidden] { display:none } dialog.lb.ed .lbstage, dialog.lb.ed .lbtools button:not(.lbclose) { display:none } dialog.lb .lbed { width:min(1500px, calc(100vw - 56px)) } dialog.lb .lbcount { opacity:.7; font-size:13px; white-space:nowrap }
         dialog.lb .lbnav { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:64px; padding:0 0 4px; font-size:34px; line-height:1; border-radius:10px;
                 background:color-mix(in srgb, var(--card-background-color,#fff) 82%, transparent); color:var(--primary-text-color); border:1px solid var(--divider-color) }
         dialog.lb .lbprev { left:0 } dialog.lb .lbnext { right:0 } dialog.lb.single .lbnav { display:none }
@@ -288,8 +292,10 @@ class AvatarWeatherPanel extends HTMLElement {
   async _aiPack(pr) {
     let guide = "";
     try { guide = await (await fetch(`${GUIDE_URL}?v=${VER}`, { cache: "no-cache" })).text(); } catch (e) { guide = "(the guide could not be loaded)"; }
-    const names = cellNames(this._cfg.special_days.map((d) => d.id).filter(Boolean));
-    return `${guide.trim()}\n\n---\n\n# The pictures to write (${names.length})\n\nWrite one section for each of these names, in this order:\n\n${names.join("\n")}\n\n---\n\n# The current prompt file (use it as the example and keep what the user does not ask to change)\n\n\`\`\`\n${pr.text.trim()}\n\`\`\`\n`;
+    const names = cellNames(this._cfg.special_days.map((d) => d.id).filter(Boolean), this._cfg.options.extra_moments);
+    const lacking = names.filter((n) => !(pr.p.scenes[n] || "").trim());
+    const missing = lacking.length ? `# Missing in the current file (${lacking.length})\n\nThese names have no scene yet:\n\n${lacking.join("\n")}\n\n---\n\n` : "";
+    return `${guide.trim()}\n\n---\n\n# The pictures to write (${names.length})\n\nWrite one section for each of these names, in this order:\n\n${names.join("\n")}\n\n---\n\n${missing}# The current prompt file (use it as the example and keep what the user does not ask to change)\n\n\`\`\`\n${pr.text.trim()}\n\`\`\`\n`;
   }
 
   async _renderAvatar() {
@@ -332,7 +338,7 @@ class AvatarWeatherPanel extends HTMLElement {
       const text = await f.text(), q = parsePrompts(text);
       if (q.bad.length) { say(fmsg, `${f.name}: these section names are not understood: ${q.bad.slice(0, 8).join(", ")}`, true); return; }
       const missing = SHARED.map(([k]) => k).filter((k) => !(q.shared[k] || "").trim());
-      const names = cellNames(this._cfg.special_days.map((d) => d.id).filter(Boolean)), lacking = names.filter((n) => !(q.scenes[n] || "").trim());
+      const names = cellNames(this._cfg.special_days.map((d) => d.id).filter(Boolean), this._cfg.options.extra_moments), lacking = names.filter((n) => !(q.scenes[n] || "").trim());
       if (!confirm(`Replace the prompts of “${setName}” with ${f.name}?\n\n${q.order.length} scenes${missing.length ? `\nMissing shared sections: ${missing.join(", ")}` : ""}${lacking.length ? `\n${lacking.length} of the ${names.length} pictures have no scene (e.g. ${lacking.slice(0, 3).join(", ")})` : ""}\n\nDownload the current file first if you may want it back.`)) return;
       try { await this._savePrompts(text); this._renderAvatar(); } catch (err) { say(fmsg, err.message || String(err), true); }
     };
@@ -572,8 +578,8 @@ class AvatarWeatherPanel extends HTMLElement {
     const slots = lib.slots || {}, all = Object.keys(slots).sort();
     const events = this._cfg.special_days.map((d) => d.id).filter(Boolean);
     const sel = createSelector({ events: Object.fromEntries(events.map((e) => [e, ["01-01", "01-01"]])) });
-    const MOMLAB = { earlymorning: "Early morning", morning: "Morning (to 15:00)", afternoon: "Afternoon & golden hour", evening: "Evening & late evening", night: "Night", midday: "Midday", goldenhour: "Golden hour", lateevening: "Late evening" };
-    const FOLD = { midday: "morning", goldenhour: "afternoon", lateevening: "evening" };   // old moment -> the section it now lives in
+    const extra = this._cfg.options.extra_moments || [], MOM = momentsInUse(extra), MOMLAB = momLabels(extra);
+    const foldMoment = createSelector({ extraMoments: extra }).foldMoment;   // a time of day that is off -> the section it lives in
     const cellOn = (t, k, m) => plaus(t, k, m);   // weekend cells = the same cells as the weekdays
     const NA = `<td class="q-na"></td>`;
     const SECTIONS = [
@@ -586,7 +592,7 @@ class AvatarWeatherPanel extends HTMLElement {
       music: "Seated pictures for when music plays: <code>music_&lt;temp&gt;_&lt;moment&gt;</code>, with only three temperatures: cold (also chilly), mild, hot (also warm). Alternatives <code>_2</code>, <code>_3</code> are rotated. Their prompt uses the music pose (Prompts tab).",
     };
     const parsedAll = all.map((n) => sel.parse(n)).filter(Boolean);
-    const secOf = (p) => (p.event ? "events" : p.music ? "music" : (p.moment === "any" || p.moment === "day") ? "day" : (FOLD[p.moment] || p.moment));
+    const secOf = (p) => (p.event ? "events" : p.music ? "music" : (p.moment === "any" || p.moment === "day") ? "day" : foldMoment(p.moment));
     const bySec = {}; parsedAll.forEach((p) => (bySec[secOf(p)] = bySec[secOf(p)] || []).push(p));
     const baseSet = new Set(all.map((n) => n.replace(/_\d+$/, "")));
     const src = (n) => `${IMAGE_API}/${lib.set ? encodeURIComponent(lib.set) + "/" : ""}${esc(n)}.webp?v=${(slots[n] || {}).v || 0}`;
@@ -678,8 +684,8 @@ class AvatarWeatherPanel extends HTMLElement {
       if (!isOpaque(px.data)) return null;
       const det = detectColor(px.data, px.w, px.h);
       if (det.plain < 0.85) throw new Error("the background is not one plain colour: remove it first (or use a picture with a transparent background)");
-      const res = cutBackground(px.data, px.w, px.h, det.color, 50, 15);
-      return { blob: await pngOf(res.data, px.w, px.h), params: { color: hex(det.color), tol: 50, hole: 15 }, ground: res.ground };
+      const res = cutBackground(px.data, px.w, px.h, det.color, 45, 3, [], 1);
+      return { blob: await pngOf(res.data, px.w, px.h), params: { color: hex(det.color), tol: 45, hole: 3, feather: 1 }, ground: res.ground };
     };
     const send = async (files, cellName, secKey) => {
       files = files.filter((f) => /^image\/(png|webp)$/.test(f.type));
@@ -737,39 +743,64 @@ class AvatarWeatherPanel extends HTMLElement {
         orig = await resp.blob();
       } catch (e) { host.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
       const px = await decode(orig), saved = (slots[n] || {}).bg || {}, det = detectColor(px.data, px.w, px.h);
-      let col = rgb(saved.color) || det.color, tol = Number.isFinite(saved.tol) ? saved.tol : 50, hole = Number.isFinite(saved.hole) ? saved.hole : 15, last = null, timer = null;
-      // protected circles [x, y, radius] in picture pixels: nothing inside them is removed. `pending` is the one being drawn.
-      const keep = (Array.isArray(saved.keep) ? saved.keep : []).filter((c) => Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)).map((c) => [...c]);
-      let base = null, dirty = true, pending = null, keyHeld = false, buttonOn = false, swallow = false, frame = 0;
+      let col = rgb(saved.color) || det.color, tol = Number.isFinite(saved.tol) ? saved.tol : 45, hole = Number.isFinite(saved.hole) ? saved.hole : 3, feather = Number.isFinite(saved.feather) ? Math.max(0, Math.min(4, saved.feather)) : 1, last = null, timer = null;
+      // protected shapes [cx, cy, rx, ry, angle] (ellipses; a circle has rx = ry) in picture pixels: nothing inside them is removed. `pending` is the one being drawn.
+      const keep = (Array.isArray(saved.keep) ? saved.keep : []).filter((c) => Array.isArray(c) && c.length >= 3 && c.length <= 5 && c.every(Number.isFinite)).map((c) => shape(c));
+      const erase = (Array.isArray(saved.erase) ? saved.erase : []).filter((st) => Array.isArray(st) && st.length >= 3 && st.length % 2 === 1 && st.every(Number.isFinite)).map((st) => st.slice());   // eraser strokes [size, x0, y0, x1, y1, ...]
+      let eraseSize = 1;
+      let sel = -1, edit = null;   // the selected shape and the handle being dragged
+      let base = null, dirty = true, pending = null, keyHeld = false, buttonOn = false, eraseKey = false, eraseBtn = false, stroke = null, swallow = false, frame = 0;
       const checker = "repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 50%/14px 14px";
       host.innerHTML = `<div style="margin:10px 0;padding:10px 12px;border:1px solid var(--divider-color);border-radius:10px">
         <b>Background of <code>${esc(n)}</code></b>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0">
-          <div><div class="h">Original: click to pick the colour</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgo" style="height:300px;max-width:100%;cursor:crosshair"></canvas></div></div>
-          <div><div class="h">Result</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgr" style="height:300px;max-width:100%;background:${checker}"></canvas></div></div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:8px 0">
+        <div id="bgl" style="display:flex;gap:14px;flex:0 0 auto">
+          <div><div class="h">Original: click to pick the colour</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgo" style="display:block;cursor:crosshair"></canvas></div></div>
+          <div><div class="h">Result</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgr" style="display:block"></canvas></div></div>
         </div>
+        <div id="bgside" style="flex:1 1 280px;min-width:260px;max-width:420px">
+        <p style="margin:6px 0">Preview background <span id="bgbgs"></span> <span class="h">only for looking at the result: the picture stays transparent</span></p>
         <p style="margin:6px 0">Zoom <button class="s" id="bgzo" type="button" title="Zoom out">\u2212</button> <button class="s" id="bgz1" type="button" title="Back to the whole picture" style="min-width:56px">100%</button> <button class="s" id="bgzi" type="button" title="Zoom in">+</button> <span class="h">mouse wheel or pinch to zoom, drag to move: both pictures move together</span></p>
         <p style="margin:6px 0">Colour <input type="color" id="bgc"> <code id="bgch"></code> <button class="s" id="bgauto" type="button">Detect</button></p>
         <p style="margin:6px 0">Tolerance <input type="range" id="bgt" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bgtv"></b> <span class="h">how close to the colour still counts as background</span></p>
         <p style="margin:6px 0">Gap size <input type="range" id="bgh" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bghv"></b> <span class="h">how wide a closed gap (between legs, arms) must be to be removed; 0 = all</span></p>
-        <p style="margin:6px 0">Protect <button class="s" id="bgkb" type="button" aria-pressed="false">Protect area</button> <button class="s" id="bgku" type="button">Undo last</button> <button class="s" id="bgkc" type="button">Remove all</button> <b id="bgkn"></b> <span class="h">nothing inside a circle is removed, background included. Hold P, click the centre, move, click again; or press <i>Protect area</i> and drag from the centre outwards. Esc cancels the circle being drawn.</span></p>
+        <p style="margin:6px 0">Edge softness <input type="range" id="bgf" min="0" max="4" step="1" style="vertical-align:middle;width:200px"> <b id="bgfv"></b> <span class="h">pixels: the edge is cut all or nothing, then softened by this many pixels; 0 = hard edge</span></p>
+        <p style="margin:6px 0">Protect <button class="s" id="bgkb" type="button" aria-pressed="false">Protect area</button> <button class="s" id="bgkp" type="button" title="Finds the ellipse of the base she stands on">Automatic base</button> <button class="s" id="bgku" type="button">Undo last</button> <button class="s" id="bgkc" type="button">Remove all</button> <b id="bgkn"></b> <span class="h">nothing inside a shape is removed, background included. Hold P, click the centre, move, click again; or press <i>Protect area</i> and drag from the centre outwards. Then drag the dot in the middle to move it, the squares at the sides to make it an ellipse, the round handle above to turn it (Shift = steps of 15°); Delete removes the selected one. Esc cancels the shape being drawn.</span></p>
+        <p style="margin:6px 0">Eraser <button class="s" id="bgeb" type="button" aria-pressed="false">Erase pixels</button> size <input type="range" id="bges" min="1" max="12" step="1" value="1" style="vertical-align:middle;width:120px"> <b id="bgesv">1</b> px <button class="s" id="bgeu" type="button">Undo last</button> <button class="s" id="bgec" type="button">Remove all</button> <b id="bgen"></b> <span class="h">the opposite of protecting: hold F (or press <i>Erase pixels</i>) and click, or drag, to make single pixels transparent (inside a protected area nothing is erased). Zoom in to be precise.</span></p>
         <p class="err" id="bgwarn" hidden>The ground reaches both sides of the picture: it will not be centred. Crop it to a small patch under the feet.</p>
-        <p style="margin:8px 0 0"><button id="bgsave" type="button">Save</button> <button class="s" id="bgclose" type="button">Close</button><span id="bgmsg" style="margin-left:10px"></span></p></div>`;
+        <p style="margin:8px 0 0"><button id="bgsave" type="button">Save</button> <button class="s" id="bgclose" type="button">Close</button><span id="bgmsg" style="margin-left:10px"></span></p></div></div></div>`;
       const q = (id) => host.querySelector("#" + id), co = q("bgo"), cr = q("bgr");
       co.width = cr.width = px.w; co.height = cr.height = px.h; co.getContext("2d").drawImage(px.canvas, 0, 0);
+      // the pictures use the room of the window: as big as fits, both side by side
+      const fit = () => {
+        const hw = host.clientWidth, side = hw >= 900 ? 320 : 0, availW = Math.max(200, (hw - side - 60) / 2), availH = Math.max(240, window.innerHeight * 0.8), f = Math.min(availW / px.w, availH / px.h);
+        for (const c of [co, cr]) { c.style.width = Math.round(px.w * f) + "px"; c.style.height = Math.round(px.h * f) + "px"; }
+      };
+      // what the result is shown on: the checkerboard or a plain colour (to see the edges against red, green, ...)
+      const BGS = [["check", "Checkerboard", checker], ["white", "White", "#fff"], ["black", "Black", "#000"], ["red", "Red", "#e5252a"], ["green", "Green", "#18c26a"], ["blue", "Blue", "#2b6cff"], ["pink", "Pink", "#ff2bd6"]];
+      let bgMode = "check"; try { bgMode = localStorage.getItem("awc_bg_prev") || "check"; } catch (_) { /* private mode */ }
+      if (!BGS.some((b) => b[0] === bgMode)) bgMode = "check";
+      const showBg = () => {
+        cr.style.background = BGS.find((b) => b[0] === bgMode)[2];
+        for (const b of q("bgbgs").children) { b.setAttribute("aria-pressed", String(b.dataset.m === bgMode)); b.classList.toggle("s", b.dataset.m !== bgMode); }
+      };
+      q("bgbgs").innerHTML = BGS.map((b) => `<button class="s" type="button" data-m="${b[0]}" aria-pressed="false">${b[1]}</button>`).join(" ");
+      q("bgbgs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; bgMode = b.dataset.m; try { localStorage.setItem("awc_bg_prev", bgMode); } catch (_) { /* ignore */ } showBg(); };
       const draw = () => {
-        q("bgc").value = hex(col); q("bgch").textContent = hex(col); q("bgt").value = tol; q("bgtv").textContent = tol; q("bgh").value = hole; q("bghv").textContent = hole;
+        q("bgc").value = hex(col); q("bgch").textContent = hex(col); q("bgt").value = tol; q("bgtv").textContent = tol; q("bgh").value = hole; q("bghv").textContent = hole; q("bgf").value = feather; q("bgfv").textContent = feather;
         clearTimeout(timer); dirty = true;
         timer = setTimeout(() => { compute(); paint(); }, 40);
       };
-      // the cut is slow, the circles are fast: the cut is kept in `base` and the circles are put on a copy of it
-      const compute = () => { base = cutBackground(px.data, px.w, px.h, col, tol, hole); dirty = false; };
+      // the cut is slow, the shapes are fast: the cut is kept in `base` and the shapes are put on a copy of it
+      const compute = () => { base = cutBackground(px.data, px.w, px.h, col, tol, hole, [], 0); dirty = false; };
       const paint = () => {
         cancelAnimationFrame(frame); frame = 0;
         if (!base) return;
-        const circles = pending && pending.r >= 1 ? [...keep, [pending.cx, pending.cy, pending.r]] : keep;
-        const data = circles.length ? base.data.slice() : base.data;
-        keepCircles(data, px.data, px.w, px.h, circles);
+        const circles = pending && pending.r >= 1 ? [...keep, [pending.cx, pending.cy, pending.r, pending.r, 0]] : keep;
+        const data = base.data.slice();
+        eraseStrokes(data, px.w, px.h, stroke ? [...erase, stroke] : erase);
+        keepShapes(data, px.data, px.w, px.h, circles);          // the protected shapes win over the eraser: what is inside them always stays
+        featherEdge(data, px.w, px.h, feather);          // phase 2 comes last, so the protected shapes get a soft edge too
         last = { data, ground: circles.length ? groundOnBothSides(data, px.w, px.h) : base.ground };
         cr.getContext("2d").putImageData(new ImageData(last.data, px.w, px.h), 0, 0); q("bgwarn").hidden = !last.ground;
         outline();
@@ -784,31 +815,84 @@ class AvatarWeatherPanel extends HTMLElement {
         q("bgz1").textContent = Math.round(bz.s * 100) + "%";
         outline();
       };
-      // the circle outlines: one drawing over each picture, moved and zoomed with it. On the result they show only while protecting.
-      const protecting = () => keyHeld || buttonOn;
+      // the outlines of the shapes and their handles: one drawing over each picture, moved and zoomed with it. On the result they show only while protecting.
+      const erasing = () => eraseKey || eraseBtn;
+      const protecting = () => !erasing() && (keyHeld || buttonOn);
+      const unit = (c) => (c.offsetWidth ? px.w / (c.offsetWidth * bz.s) : 1);   // picture pixels in one screen pixel
+      // move (middle), x / y (the four sides), rot (above the shape)
+      const handlePoints = (q) => {
+        const a = q[4] || 0, ca = Math.cos(a), sa = Math.sin(a), off = 26 * unit(cr);
+        const R = (dx, dy, k) => [q[0] + dx * ca - dy * sa, q[1] + dx * sa + dy * ca, k];
+        return [R(-q[2], 0, "x"), R(q[2], 0, "x"), R(0, -q[3], "y"), R(0, q[3], "y"), R(0, 0, "move"), R(0, -q[3] - off, "rot")];
+      };
       const outline = () => {
-        const list = pending ? [...keep, [pending.cx, pending.cy, Math.max(1, pending.r)]] : keep;
+        const list = pending ? [...keep, [pending.cx, pending.cy, Math.max(1, pending.r), Math.max(1, pending.r), 0]] : keep;
         overlays.forEach((svg, i) => {
-          const c = cvs[i];
+          const c = cvs[i], u = unit(c);
           Object.assign(svg.style, { left: c.offsetLeft + "px", top: c.offsetTop + "px", width: c.offsetWidth + "px", height: c.offsetHeight + "px", transformOrigin: "center", transform: c.style.transform });
-          const ring = (x, y, rad, colour, dash) => `<circle cx="${x}" cy="${y}" r="${rad}" fill="none" stroke="${colour}" stroke-width="${(dash ? 1.5 : 3) / bz.s}" ${dash ? `stroke-dasharray="${5 / bz.s} ${4 / bz.s}"` : ""} vector-effect="non-scaling-stroke"/>`;
-          svg.innerHTML = i === 0 || protecting() || pending ? list.map(([x, y, rad]) => ring(x, y, rad, "#fff", false) + ring(x, y, rad, "#e0007a", true)).join("") : "";
+          const ring = (qq, colour, dash) => `<ellipse cx="${qq[0]}" cy="${qq[1]}" rx="${qq[2]}" ry="${qq[3]}" fill="none" stroke="${colour}" stroke-width="${(dash ? 1.5 : 3) / bz.s}" ${qq[4] ? `transform="rotate(${qq[4] * 180 / Math.PI} ${qq[0]} ${qq[1]})"` : ""} ${dash ? `stroke-dasharray="${5 / bz.s} ${4 / bz.s}"` : ""} vector-effect="non-scaling-stroke"/>`;
+          const handles = (qq, n) => {
+            const h = 5 * u, fill = n === sel ? "#e0007a" : "#fff", edge = n === sel ? "#fff" : "#e0007a", sw = 1.5 * u;
+            return handlePoints(qq).map(([x, y, k]) => k === "rot"
+              ? `<line x1="${qq[0]}" y1="${qq[1]}" x2="${x}" y2="${y}" stroke="#e0007a" stroke-width="${sw}" stroke-dasharray="${3 * u} ${3 * u}" opacity=".7"/><circle cx="${x}" cy="${y}" r="${h * 1.3}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/><path d="M${x - h * .6} ${y + h * .2}a${h * .6} ${h * .6} 0 1 1 ${h * 1.2} 0" fill="none" stroke="${edge}" stroke-width="${sw * .8}"/>`
+              : k === "move" ? `<circle cx="${x}" cy="${y}" r="${h}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`
+              : `<rect x="${x - h}" y="${y - h}" width="${2 * h}" height="${2 * h}" fill="${fill}" stroke="${edge}" stroke-width="${sw}"/>`).join("");
+          };
+          svg.innerHTML = i === 0 || protecting() || pending || edit ? list.map((qq, n) => ring(qq, "#fff", false) + ring(qq, "#e0007a", true) + (n < keep.length ? handles(qq, n) : "")).join("") : "";
         });
-        q("bgkn").textContent = keep.length ? `${keep.length} ${keep.length === 1 ? "circle" : "circles"}` : "";
+        q("bgkn").textContent = keep.length ? `${keep.length} ${keep.length === 1 ? "shape" : "shapes"}` : "";
         q("bgku").disabled = q("bgkc").disabled = !keep.length;
       };
       const mode = () => {
         q("bgkb").classList.toggle("s", !buttonOn); q("bgkb").setAttribute("aria-pressed", String(buttonOn));
-        cr.style.cursor = protecting() ? "crosshair" : "";
+        q("bgeb").classList.toggle("s", !eraseBtn); q("bgeb").setAttribute("aria-pressed", String(eraseBtn));
+        cr.style.cursor = co.style.cursor = protecting() || erasing() ? "crosshair" : "";
+        q("bgen").textContent = erase.length ? `${erase.length} ${erase.length === 1 ? "stroke" : "strokes"}` : ""; q("bgeu").disabled = q("bgec").disabled = !erase.length;
         outline();
       };
-      // a circle: the first press sets the centre; the radius follows the pointer until the drag ends or until a second click
+      // a shape: the first press sets the centre; the radius follows the pointer until the drag ends or until a second click (a circle: the handles make it an ellipse)
       const inPicture = (e, c) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * px.w / b.width, (e.clientY - b.top) * px.h / b.height]; };
       const radiusTo = (e) => { const [x, y] = inPicture(e, pending.canvas); pending.r = Math.hypot(x - pending.cx, y - pending.cy); };
-      const finishCircle = () => { if (pending.r >= 2 && keep.length < 100) keep.push([Math.round(pending.cx), Math.round(pending.cy), Math.round(pending.r)]); pending = null; paint(); };
+      const finishCircle = () => { if (pending.r >= 2 && keep.length < 100) { const r = Math.round(pending.r); keep.push([Math.round(pending.cx), Math.round(pending.cy), r, r, 0]); sel = keep.length - 1; } pending = null; paint(); };
       const cancelCircle = () => { pending = null; paint(); };
+      // what is under the pointer: a handle (always), or the inside of a shape (while protecting)
+      const hit = (e, vp) => {
+        const canvas = vp.querySelector("canvas");
+        if (vps.indexOf(vp) !== 0 && !protecting()) return null;      // on the result the shapes show only while protecting
+        const [x, y] = inPicture(e, canvas), tol = (e.pointerType === "touch" ? 18 : 9) * unit(canvas);
+        let best = null, bd = tol;
+        for (let i = keep.length - 1; i >= 0; i--) for (const [hx, hy, kind] of handlePoints(keep[i])) {
+          const d = Math.hypot(x - hx, y - hy); if (d < bd) { bd = d; best = { i, kind, canvas, p: [x, y] }; }
+        }
+        if (best || !protecting()) return best;
+        for (let i = keep.length - 1; i >= 0; i--) {
+          const [cx, cy, rx, ry, an] = keep[i], ex = x - cx, ey = y - cy, u = (ex * Math.cos(an) + ey * Math.sin(an)) / rx, v = (-ex * Math.sin(an) + ey * Math.cos(an)) / ry;
+          if (u * u + v * v <= 1) return { i, kind: "move", canvas, p: [x, y] };
+        }
+        return null;
+      };
+      const editTo = (e) => {
+        const [x, y] = inPicture(e, edit.canvas), s0 = keep[edit.i], a = s0[4] || 0, ex = x - s0[0], ey = y - s0[1];
+        if (edit.kind === "move") { s0[0] = edit.start[0] + x - edit.p[0]; s0[1] = edit.start[1] + y - edit.p[1]; }
+        else if (edit.kind === "rot") { let an = Math.atan2(ey, ex) + Math.PI / 2; if (e.shiftKey) an = Math.round(an / (Math.PI / 12)) * Math.PI / 12; s0[4] = Math.abs(an) < 0.01 ? 0 : an; }
+        else if (edit.kind === "x") s0[2] = Math.max(2, Math.abs(ex * Math.cos(a) + ey * Math.sin(a)));
+        else s0[3] = Math.max(2, Math.abs(-ex * Math.sin(a) + ey * Math.cos(a)));
+      };
+      const removeSel = () => { if (sel < 0 || sel >= keep.length) return false; keep.splice(sel, 1); sel = -1; edit = null; paint(); return true; };
       const circleDown = (e, vp) => {
-        if (pending && pending.down && e.pointerType === "touch" && e.pointerId !== pending.pid) {   // a second finger: it is a pinch, not a circle
+        if (edit) {
+          if (e.pointerType === "touch" && e.pointerId !== edit.pid) { ptr.set(edit.pid, { x: edit.x, y: edit.y, x0: edit.x, y0: edit.y }); edit = null; paint(); return false; }
+          return true;
+        }
+        if (!pending && e.button === 0) {
+          const h = hit(e, vp);
+          if (h) {
+            edit = { ...h, start: keep[h.i].slice(), pid: e.pointerId, x: e.clientX, y: e.clientY }; sel = h.i;
+            try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            paintSoon(); return true;
+          }
+        }
+        if (pending && pending.down && e.pointerType === "touch" && e.pointerId !== pending.pid) {   // a second finger: it is a pinch, not a shape
           ptr.set(pending.pid, { x: pending.x, y: pending.y, x0: pending.x, y0: pending.y }); cancelCircle(); return false;
         }
         if (e.button !== 0 || (!pending && !protecting())) return false;
@@ -820,17 +904,27 @@ class AvatarWeatherPanel extends HTMLElement {
         paintSoon(); return true;
       };
       const circleMove = (e) => {
+        if (edit) { if (e.pointerId === edit.pid) { edit.x = e.clientX; edit.y = e.clientY; editTo(e); paintSoon(); } return true; }
         if (!pending) return false;
         if (pending.down && e.pointerId !== pending.pid) return true;
         pending.x = e.clientX; pending.y = e.clientY; radiusTo(e); paintSoon(); return true;
       };
       const circleUp = (e) => {
+        if (edit) { if (e.pointerId !== edit.pid) return false; if (e.type !== "pointercancel") editTo(e); edit = null; paint(); return true; }
         if (!pending || !pending.down || e.pointerId !== pending.pid) return false;
         pending.down = false;
         if (e.type === "pointercancel") { cancelCircle(); return true; }
         radiusTo(e);
         if (!pending.first || Math.hypot(e.clientX - pending.sx, e.clientY - pending.sy) > 4) finishCircle();   // otherwise: wait for the second click
         return true;
+      };
+      // the base she stands on: an ellipse found from the lowest part of the figure (not added twice)
+      const autoBase = () => {
+        const e = detectPedestal(px.data, px.w, px.h, col), m = q("bgmsg"); m.className = "";
+        if (!e) { m.className = "err"; m.textContent = "No base found: draw it by hand."; return; }
+        m.textContent = "";
+        if (!keep.some((k) => Math.abs(k[0] - e[0]) < 15 && Math.abs(k[1] - e[1]) < 25 && Math.abs(k[2] - e[2]) < 30) && keep.length < 100) keep.push(e);
+        sel = keep.length - 1; edit = null; pending = null; paint();
       };
       const bzAt = (f, cx, cy, vp) => {
         const b = vp.getBoundingClientRect(), px = cx - (b.left + b.width / 2), py = cy - (b.top + b.height / 2), s2 = Math.max(1, Math.min(10, bz.s * f)), k = s2 / bz.s;
@@ -847,58 +941,88 @@ class AvatarWeatherPanel extends HTMLElement {
       });
       vps.forEach((vp) => {
         vp.addEventListener("wheel", (e) => { e.preventDefault(); bzAt(e.deltaY < 0 ? 1.25 : 1 / 1.25, e.clientX, e.clientY, vp); }, { passive: false });
-        vp.addEventListener("pointerdown", (e) => { swallow = circleDown(e, vp); if (swallow) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); dragged = false; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+        vp.addEventListener("pointerdown", (e) => {
+          if (erasing() && e.button === 0 && !stroke) {     // the eraser: one stroke per press, every point is a pixel of the picture
+            const [x, y] = inPicture(e, vp.querySelector("canvas")), X = Math.max(0, Math.min(px.w - 1, Math.floor(x))), Y = Math.max(0, Math.min(px.h - 1, Math.floor(y)));
+            stroke = [eraseSize, X, Y]; stroke.pid = e.pointerId; swallow = true; try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            paintSoon(); return;
+          }
+          swallow = circleDown(e, vp); if (swallow) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); dragged = false; if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
         vp.addEventListener("pointermove", (e) => {
+          if (stroke) {
+            if (e.pointerId === stroke.pid && stroke.length < 2001) {
+              const [x, y] = inPicture(e, vp.querySelector("canvas")), X = Math.max(0, Math.min(px.w - 1, Math.floor(x))), Y = Math.max(0, Math.min(px.h - 1, Math.floor(y)));
+              if (X !== stroke[stroke.length - 2] || Y !== stroke[stroke.length - 1]) { stroke.push(X, Y); paintSoon(); }
+            }
+            return;
+          }
           if (circleMove(e)) return;
+          if (!pending && !ptr.size) { const h = hit(e, vp); vp.style.cursor = h ? { move: "move", x: "ew-resize", y: "ns-resize", rot: "grab" }[h.kind] : protecting() ? "crosshair" : ""; }
           const o = ptr.get(e.pointerId); if (!o) return;
           if (ptr.size === 2) { o.x = e.clientX; o.y = e.clientY; const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) bzAt(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2, vp); pinch = d; dragged = true; return; }
           const dx = e.clientX - o.x, dy = e.clientY - o.y; o.x = e.clientX; o.y = e.clientY;
           if (Math.hypot(e.clientX - o.x0, e.clientY - o.y0) > 4) dragged = true;
           if (bz.s > 1 && dragged) { bz.x += dx; bz.y += dy; bzApply(); try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } }
         });
-        const up = (e) => { if (circleUp(e)) return; ptr.delete(e.pointerId); pinch = 0; setTimeout(() => { dragged = false; }, 0); };
+        const up = (e) => {
+          if (stroke) { if (e.pointerId === stroke.pid && erase.length < 2000) { erase.push(stroke.slice()); } if (e.pointerId === stroke.pid) { stroke = null; mode(); paint(); } return; }
+          if (circleUp(e)) return; ptr.delete(e.pointerId); pinch = 0; setTimeout(() => { dragged = false; }, 0); };
         vp.addEventListener("pointerup", up); vp.addEventListener("pointercancel", up);
       });
       q("bgc").oninput = (e) => { col = rgb(e.target.value) || col; draw(); };
       q("bgt").oninput = (e) => { tol = +e.target.value; draw(); };
       q("bgh").oninput = (e) => { hole = +e.target.value; draw(); };
+      q("bgf").oninput = (e) => { feather = +e.target.value; draw(); };
       q("bgauto").onclick = () => { col = det.color; draw(); };
-      q("bgkb").onclick = () => { buttonOn = !buttonOn; if (!buttonOn) pending = null; mode(); paint(); };
-      q("bgku").onclick = () => { keep.pop(); cancelCircle(); };
-      q("bgkc").onclick = () => { keep.length = 0; cancelCircle(); };
+      q("bgkb").onclick = () => { buttonOn = !buttonOn; if (buttonOn) eraseBtn = false; if (!buttonOn) pending = null; mode(); paint(); };
+      q("bgeb").onclick = () => { eraseBtn = !eraseBtn; if (eraseBtn) { buttonOn = false; pending = null; } mode(); paint(); };
+      q("bges").oninput = (e) => { eraseSize = +e.target.value; q("bgesv").textContent = eraseSize; };
+      q("bgeu").onclick = () => { erase.pop(); mode(); paint(); };
+      q("bgec").onclick = () => { erase.length = 0; mode(); paint(); };
+      q("bgku").onclick = () => { keep.pop(); sel = -1; edit = null; cancelCircle(); };
+      q("bgkc").onclick = () => { keep.length = 0; sel = -1; edit = null; cancelCircle(); };
+      q("bgkp").onclick = autoBase;
       // the P key and Esc: listened on the window while this editor is on screen
       const keys = new AbortController(), box = host.firstElementChild;
       const onScreen = () => { if (!box.isConnected) { keys.abort(); return false; } return box.getClientRects().length > 0; };
       window.addEventListener("keydown", (e) => {
         if (!onScreen()) return;
         if (e.key === "Escape" && pending) { e.preventDefault(); e.stopPropagation(); cancelCircle(); return; }
-        if ((e.key !== "p" && e.key !== "P") || e.ctrlKey || e.metaKey || e.altKey) return;
+        if ((e.key === "Delete" || e.key === "Backspace") && sel >= 0 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const t = e.composedPath()[0];
+          if (!(t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(range|color|radio|checkbox|button|file)$/.test(t.type)))) && removeSel()) e.preventDefault();
+          return;
+        }
+        if ((e.key !== "p" && e.key !== "P" && e.key !== "f" && e.key !== "F") || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.composedPath()[0];
         if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(range|color|radio|checkbox|button|file)$/.test(t.type)))) return;
+        if (e.key === "f" || e.key === "F") { if (!eraseKey) { eraseKey = true; mode(); } return; }
         if (!keyHeld) { keyHeld = true; mode(); }
       }, { signal: keys.signal });
-      const release = () => { if (keyHeld) { keyHeld = false; mode(); } };
-      window.addEventListener("keyup", (e) => { if (onScreen() && (e.key === "p" || e.key === "P")) release(); }, { signal: keys.signal });
+      const release = () => { if (keyHeld || eraseKey) { keyHeld = false; eraseKey = false; mode(); } };
+      window.addEventListener("keyup", (e) => { if (onScreen() && (e.key === "p" || e.key === "P" || e.key === "f" || e.key === "F")) release(); }, { signal: keys.signal });
       window.addEventListener("blur", () => { if (onScreen()) release(); }, { signal: keys.signal });
-      window.addEventListener("resize", () => { if (onScreen()) outline(); }, { signal: keys.signal });
+      window.addEventListener("resize", () => { if (onScreen()) { fit(); bzApply(); } }, { signal: keys.signal });
       co.onclick = (e) => { if (swallow || dragged) return; const b = co.getBoundingClientRect(), x = Math.min(px.w - 1, Math.max(0, Math.floor((e.clientX - b.left) * px.w / b.width))), y = Math.min(px.h - 1, Math.max(0, Math.floor((e.clientY - b.top) * px.h / b.height))), i = (y * px.w + x) * 4; col = [px.data[i], px.data[i + 1], px.data[i + 2]]; draw(); };
       q("bgclose").onclick = () => { clearTimeout(timer); keys.abort(); host.innerHTML = ""; if (done) done("close"); };
       q("bgsave").onclick = async () => {
         const m = q("bgmsg"); m.className = ""; m.textContent = "Saving…";
         try {
-          clearTimeout(timer); pending = null;      // a circle not finished yet is not saved
+          clearTimeout(timer); pending = null; edit = null;      // a shape not finished yet is not saved
           if (dirty) compute();
           paint();
           const fd = new FormData(); fd.append("name", n); if (lib.set) fd.append("set", lib.set);
-          fd.append("file", await pngOf(last.data, px.w, px.h), `${n}.png`); fd.append("original", orig); fd.append("params", JSON.stringify({ color: hex(col), tol, hole, keep }));
+          fd.append("file", await pngOf(last.data, px.w, px.h), `${n}.png`); fd.append("original", orig); fd.append("params", JSON.stringify({ color: hex(col), tol, hole, feather, keep, erase }));
           const resp = await fetch("/api/avatar_weather_card/upload", { method: "POST", headers: { Authorization: `Bearer ${this._hass.auth.data.access_token}` }, body: fd });
           const j = await resp.json(); if (!resp.ok) throw new Error(j.message || `HTTP ${resp.status}`);
           this._renderImages();
           if (done) { clearTimeout(timer); keys.abort(); host.innerHTML = ""; done("saved"); }
         } catch (e) { m.className = "err"; m.textContent = e.message || "Error"; }
       };
+      fit(); showBg();
       mode();
       draw();
+      requestAnimationFrame(fit);   // the pop-up may only get its width after this
     };
 
     this._openBgIn = openBg;   // used by the picture pop-up
@@ -958,7 +1082,7 @@ class AvatarWeatherPanel extends HTMLElement {
   }
 
   _renderSettings() {
-    const c = this._cfg;
+    const c = this._cfg, xm = c.options.extra_moments || [];
     this._psecOpen = this._psecOpen || {};   // the sections are closed by default; one the user opened stays open across redraws
     const weather = this._ids("weather"), cals = this._ids("calendar");
     const name = (e) => `${esc(this._hass.states[e]?.attributes.friendly_name || e)} <small>${esc(e)}</small>`;
@@ -1016,14 +1140,20 @@ class AvatarWeatherPanel extends HTMLElement {
         <details class="psec" data-psec="times" ${this._psecOpen['times'] ? "open" : ""}><summary><h2>Times of day</h2></summary>
         <p class="h">Sun entity: <select data-opsel="sun_entity">${this._ids("sun").map((e) => `<option value="${esc(e)}" ${c.options.sun_entity === e ? "selected" : ""}>${esc(e)}</option>`).join("") || `<option value="sun.sun">sun.sun</option>`}</select>
           <small>(if it is missing the first sun.* entity is used)</small></p>
-        <p class="h">The evening follows the real sunset (plus the delay set below). The afternoon picture also covers the golden hour, the evening picture also covers the late evening, and the morning picture runs until the afternoon starts (midday is part of it).</p>
+        <p class="h">The evening follows the real sunset (plus the delay set below). Five times of day are always used. Three more are optional: when one is off, the time of day before it covers it.</p>
+        <p class="h"><b>Optional times of day</b></p>
+        <label><input type="checkbox" data-xm="midday" ${xm.includes("midday") ? "checked" : ""}> Midday (otherwise part of the morning)</label>
+        <label><input type="checkbox" data-xm="goldenhour" ${xm.includes("goldenhour") ? "checked" : ""}> Sunset (otherwise part of the afternoon): from
+          <input type="number" min="10" max="180" style="width:64px" data-op="golden_minutes" value="${c.options.golden_minutes}"> min before the sunset until the evening starts; the “Sunset” time below shows today's start and can't be edited</label>
+        <label><input type="checkbox" data-xm="lateevening" ${xm.includes("lateevening") ? "checked" : ""}> Late evening (otherwise part of the evening); it must start before the night</label>
+        <p class="h" id="xmnote"></p>
         <label><input type="checkbox" data-op="follow_dawn" ${c.options.follow_dawn ? "checked" : ""}> Morning starts at sunrise
           <input type="number" min="-120" max="240" style="width:64px" data-op="dawn_offset" value="${c.options.dawn_offset}"> min after (negative = before); the “Morning” time below then shows today's start and can't be edited</label>
         <label><input type="checkbox" data-op="follow_dusk" ${c.options.follow_dusk ? "checked" : ""}> Evening starts at sunset
           <input type="number" min="-120" max="240" style="width:64px" data-op="dusk_offset" value="${c.options.dusk_offset}"> min after (negative = before); the “Evening” time below then shows today's start and can't be edited. Untick it to set the time by hand</label>
-        <p class="h" style="margin-top:12px">Each moment starts at:</p>
+        <p class="h" style="margin-top:12px">Each moment starts at (the night can start before or after midnight):</p>
         <table><tr><td></td><td><small>weekdays</small></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><small>weekends and holidays</small></td></tr>
-          ${[["EARLYMORNING", "Early morning"], ["MORNING", "Morning (and midday)"], ["AFTERNOON", "Afternoon (and golden hour)"], ["EVENING", "Evening (and late evening)"], ["NIGHT", "Night"]].map(([k, lbl]) => `<tr><td>${lbl}</td><td><input type="time" data-mo="${k}" value="${c.options.moments[k]}"></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><input type="time" data-mf="${k}" value="${c.options.moments_free[k]}"></td></tr>`).join("")}</table>
+          ${["EARLYMORNING", "MORNING", "MIDDAY", "AFTERNOON", "GOLDENHOUR", "EVENING", "LATEEVENING", "NIGHT"].map((k) => `<tr data-row="${k.toLowerCase()}"><td></td><td><input type="time" ${k === "GOLDENHOUR" ? "data-gh disabled" : `data-mo="${k}" value="${c.options.moments[k]}"`}></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><input type="time" ${k === "GOLDENHOUR" ? "data-gh disabled" : `data-mf="${k}" value="${c.options.moments_free[k]}"`}></td></tr>`).join("")}</table>
         <label><input type="checkbox" data-op="free_moments_enabled" ${c.options.free_moments_enabled ? "checked" : ""}> Use different times on weekends and holidays</label>
         <div id="timeline" style="margin-top:10px"></div>
         </details>
@@ -1041,11 +1171,12 @@ class AvatarWeatherPanel extends HTMLElement {
     r.getElementById("cal").onchange = () => { this._updateResult(); this._updateHolidays(); };
     r.getElementById("extra").oninput = () => { this._updateResult(); this._updateExtra(); };
     r.querySelectorAll("#sd input").forEach((x) => x.addEventListener("input", () => { this._collect(); this._updateSpecial(); }));
-    r.querySelectorAll("[data-tb],[data-mo],[data-mf],[data-op],[data-opsel]").forEach((x) => x.addEventListener("input", () => {
+    r.querySelectorAll("[data-tb],[data-mo],[data-mf],[data-op],[data-opsel],[data-xm]").forEach((x) => x.addEventListener("input", () => {
+      if (x.dataset.xm === "midday" && x.checked) this._startMidday();
       if (x.dataset.op === "free_moments_enabled") r.querySelectorAll(".fc").forEach((m) => (m.hidden = !x.checked));
-      this._syncMorning(); this._collect(); this._updateResult(); this._updateTimeline(); this._updateRanges();
+      this._syncMorning(); this._collect(); this._syncMoments(); this._updateResult(); this._updateTimeline(); this._updateRanges();
     }));
-    this._updateResult(); this._updateHolidays(); this._updateExtra(); this._syncMorning(); this._updateSpecial(); this._updateTimeline(); this._updateRanges();
+    this._updateResult(); this._updateHolidays(); this._updateExtra(); this._syncMoments(); this._syncMorning(); this._updateSpecial(); this._updateTimeline(); this._updateRanges();
     this._renderSets(r.getElementById("sets"));
     this._hass.callWS({ type: "avatar_weather_card/images_list" }).then((l) => { this._lib = l; this._updateSpecial(); this._updateResult(); }).catch(() => {});
   }
@@ -1059,7 +1190,26 @@ class AvatarWeatherPanel extends HTMLElement {
   _selOpts() {
     const o = this._cfg.options;
     return { windKmh: o.wind_kmh, humidPct: o.humid_pct, weekendLooks: o.weekend_looks, moments: o.moments,
-      tempBands: o.temp_bands, followDawn: o.follow_dawn, dawnOffset: o.dawn_offset, followDusk: o.follow_dusk, duskOffset: o.dusk_offset, freeMoments: o.free_moments_enabled ? o.moments_free : null };
+      tempBands: o.temp_bands, followDawn: o.follow_dawn, dawnOffset: o.dawn_offset, followDusk: o.follow_dusk, duskOffset: o.dusk_offset, freeMoments: o.free_moments_enabled ? o.moments_free : null, extraMoments: o.extra_moments };
+  }
+
+  // The rows, the labels and the note that depend on which optional times of day are on.
+  _syncMoments() {
+    const r = this.shadowRoot, xm = this._cfg.options.extra_moments || [], lab = momLabels(xm), used = momentsInUse(xm);
+    r.querySelectorAll("[data-row]").forEach((tr) => { tr.hidden = !used.includes(tr.dataset.row); tr.firstElementChild.textContent = lab[tr.dataset.row]; });
+    const events = this._cfg.special_days.map((d) => d.id).filter(Boolean), n = (x) => cellNames(events, x).length;
+    r.getElementById("xmnote").textContent = `Pictures for a complete set: ${n(xm)}. Each optional time of day adds ${n(["midday"]) - n([])} (weekdays, weekend, music and special days). You can add only some of them: where one is missing the closest picture is used. The built-in prompts have a scene for each of them; a set with its own prompt file needs them added (Images tab, or let an AI write them, Prompts tab).`;
+  }
+
+  // Midday was off, so its time is only a placeholder: start it at 12:00, or halfway when that is not between morning and afternoon.
+  _startMidday() {
+    const r = this.shadowRoot, mins = (v) => { const m = /^(\d\d):(\d\d)$/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; };
+    for (const a of ["data-mo", "data-mf"]) {
+      const at = (k) => r.querySelector(`[${a}="${k}"]`), from = mins(at("MORNING").value), to = mins(at("AFTERNOON").value), cur = mins(at("MIDDAY").value);
+      if (from == null || to == null || (cur > from && cur < to - 1)) continue;
+      const t = from < 720 && 720 < to ? 720 : Math.round((from + to) / 2);
+      at("MIDDAY").value = String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+    }
   }
 
   // "Morning starts at sunrise": the Morning inputs show today's start (read-only); otherwise the saved time, editable.
@@ -1073,7 +1223,7 @@ class AvatarWeatherPanel extends HTMLElement {
     [["data-mo", o.moments], ["data-mf", o.moments_free]].forEach(([attr, saved]) => {
       const inp = r.querySelector(`[${attr}="MORNING"]`); if (!inp) return;
       if (follow && rise != null) {
-        const early = mins(r.querySelector(`[${attr}="EARLYMORNING"]`).value), aft = mins(r.querySelector(`[${attr}="AFTERNOON"]`).value), mid = aft != null ? aft - 1 : null;
+        const early = mins(r.querySelector(`[${attr}="EARLYMORNING"]`).value), aft = mins(r.querySelector(`[${attr}="AFTERNOON"]`).value), mid = r.querySelector('[data-xm="midday"]')?.checked ? mins(r.querySelector(`[${attr}="MIDDAY"]`).value) : aft != null ? aft - 1 : null;
         let t = rise + off;
         if (early != null) t = Math.max(early + 30, t);
         if (mid != null) t = Math.min(mid - 30, t);
@@ -1087,13 +1237,20 @@ class AvatarWeatherPanel extends HTMLElement {
     [["data-mo", o.moments], ["data-mf", o.moments_free]].forEach(([attr, saved]) => {
       const inp = r.querySelector(`[${attr}="EVENING"]`); if (!inp) return;
       if (followDusk && sset != null) {
-        const aft = mins(r.querySelector(`[${attr}="AFTERNOON"]`)?.value), late = mins(saved.LATEEVENING);   // late evening has no input of its own
+        const aft = mins(r.querySelector(`[${attr}="AFTERNOON"]`)?.value), late = mins(r.querySelector('[data-xm="lateevening"]')?.checked ? r.querySelector(`[${attr}="LATEEVENING"]`).value : saved.LATEEVENING);
         let t = sset + doff;
         if (aft != null) t = Math.max(aft + 30, t);
         if (late != null) t = Math.min(late - 30, t);
         inp.value = hh(Math.max(0, Math.min(1439, Math.round(t)))); inp.disabled = true;
         inp.title = "Follows the sunset (see the checkbox above)";
       } else { if (inp.disabled) inp.value = saved.EVENING; inp.disabled = false; inp.title = ""; }
+    });
+    // The sunset (golden hour) has no time to set: its inputs only show today's start, empty when the evening has already begun by then.
+    const gm = parseFloat(r.querySelector('[data-op="golden_minutes"]')?.value);
+    r.querySelectorAll("[data-gh]").forEach((inp, i) => {
+      const eve = mins(r.querySelector(`[${i ? "data-mf" : "data-mo"}="EVENING"]`)?.value), t = sset != null && isFinite(gm) ? sset - gm : null;
+      inp.value = t != null && t >= 0 && (eve == null || t < eve) ? hh(Math.round(t)) : "";
+      inp.title = inp.value ? "Follows the sunset (see the minutes above)" : "Not used today: the evening starts first";
     });
   }
 
@@ -1181,11 +1338,11 @@ class AvatarWeatherPanel extends HTMLElement {
     const tod = (iso) => { const d = new Date(iso); return isFinite(d) ? d.getHours() * 60 + d.getMinutes() : null; };
     const rise = tod(a.next_rising), set = tod(a.next_setting);
     const now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const COL = { night: "#1f2a52", earlymorning: "#8a6fb0", morning: "#e6b84d", midday: "#f2d64b", afternoon: "#e69a3a", goldenhour: "#e0703a", evening: "#8a4b7c", lateevening: "#3a3466" };
+    const COL = { night: "#1f2a52", earlymorning: "#8a6fb0", morning: "#e6b84d", midday: "#f7e58a", afternoon: "#e69a3a", goldenhour: "#e0703a", evening: "#8a4b7c", lateevening: "#5a3a86" };
     const hh = (m) => { m = m % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
     const strip = (label, free) => {
-      // free day: a Saturday of the current week, plain weekday: a Monday
-      const day = new Date(base); day.setDate(day.getDate() + ((free ? 6 : 1) - day.getDay() + 7) % 7);
+      // free day: a Sunday (the day before is free too, so the night shown is the free one), plain weekday: a Monday
+      const day = new Date(base); day.setDate(day.getDate() + ((free ? 0 : 1) - day.getDay() + 7) % 7);
       const sel = createSelector({ ...this._selOpts(), freeMoments: free && o.free_moments_enabled ? o.moments_free : null });
       const segs = []; let prev = null;
       for (let m = 0; m < 1440; m += 5) {
@@ -1279,7 +1436,12 @@ class AvatarWeatherPanel extends HTMLElement {
     const hm2 = (v) => { const m = /^(\d\d):(\d\d)$/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; };
     const t2s = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
     o.temp_bands.heatwave = o.temp_bands.hot + 6; o.temp_bands.cold = o.temp_bands.chilly - 8;
-    [o.moments, o.moments_free].forEach((mo) => { const a = hm2(mo.AFTERNOON); if (a != null && a > 1) mo.MIDDAY = t2s(a - 1); });
+    o.extra_moments = [...r.querySelectorAll("[data-xm]")].filter((x) => x.checked).map((x) => x.dataset.xm);
+    [o.moments, o.moments_free].forEach((mo) => {
+      const a = hm2(mo.AFTERNOON), e = hm2(mo.EVENING);
+      if (!o.extra_moments.includes("midday") && a != null && a > 1) mo.MIDDAY = t2s(a - 1);
+      if (!o.extra_moments.includes("lateevening") && e != null) mo.LATEEVENING = t2s(Math.min(1439, Math.max(1320, e + 1)));   // 22:00, or later when the evening starts later
+    });
     o.dry_pct = o.humid_pct;   // the backend still stores a dry threshold: keep it equal (no separate dry level any more)
   }
 

@@ -20,7 +20,11 @@ export const DEFAULT_MOMENTS = { EARLYMORNING: "05:00", MORNING: "08:30", MIDDAY
 // so the settings only need 5 temperature bands, 4 skies and 5 moments. Pictures with the finer names still work (nearest pick).
 export const FOLD_TEMP = { freezing: "cold", heatwave: "hot" };
 export const FOLD_SKY = { storm: "rain", hail: "rain", sleet: "snow", snowstorm: "snow", fog: "cloudy", wind: "cloudy" };
+// The user can switch these three on (options.extra_moments): then they are times of day of their own and are not folded.
 export const FOLD_MOMENT = { midday: "morning", goldenhour: "afternoon", lateevening: "evening" };
+// The times of day in use, in the order of the day.
+export const momentsInUse = (extra) => ["earlymorning", "morning", "midday", "afternoon", "goldenhour", "evening", "lateevening", "night"]
+  .filter((m) => !FOLD_MOMENT[m] || (extra || []).includes(m));
 // Music (2026-11-16): only three temperatures, cold / mild / hot, with the five moments and the weekend.
 export const MUSIC_TEMPS = ["cold", "mild", "hot"];
 export const FOLD_MUSIC_TEMP = { freezing: "cold", chilly: "cold", warm: "hot", heatwave: "hot" };
@@ -36,6 +40,8 @@ export function createSelector(opts = {}) {
   // followDusk (default): the evening begins at the real sunset + offset minutes (negative = before); otherwise at the fixed EVENING time
   const TB = { heatwave: 35, hot: 29, warm: 23, mild: 17, chilly: 10, cold: 2, ...(opts.tempBands || {}) };
   const weekendLooks = opts.weekendLooks !== false;
+  const EXTRA = opts.extraMoments || [];
+  const foldMoment = (m) => (EXTRA.includes(m) ? m : FOLD_MOMENT[m] || m);
   // events: { halloween: ["10-31","10-31"], ... }
   const EVENTS = opts.events || {};
   const holidays = new Set(opts.holidays || []);
@@ -106,7 +112,18 @@ export function createSelector(opts = {}) {
       morning = Math.min(at("MIDDAY") - 30, Math.max(at("EARLYMORNING") + 30, s.sunrise + DAWN_OFFSET));
     }
     if (m >= at("EARLYMORNING") && m < morning) return "earlymorning";
-    if (m >= at("NIGHT") && m < at("EARLYMORNING")) return "night";
+    // The night starts after midnight (01:00) or before it (22:00). One that started before midnight goes on until the early morning,
+    // also when the new day has other times (Friday 22:00, Saturday 02:00); and the evening before a 22:00 day ends at its own time.
+    const lateNight = at("NIGHT") > at("EARLYMORNING");
+    if (lateNight && m >= at("NIGHT")) return "night";
+    let nightFrom = at("NIGHT");
+    if (m < at("EARLYMORNING")) {
+      const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1), Y = MOMENTS_FREE && isFree(y) ? MOMENTS_FREE : MOMENTS;
+      const yNight = hhmm(Y.NIGHT);
+      if (yNight > hhmm(Y.EARLYMORNING)) nightFrom = 0;
+      else if (lateNight) nightFrom = yNight;
+      if (m >= nightFrom) return "night";
+    }
     let dark = s.isDay === false;
     if (m >= 12 * 60) {
       if (!FOLLOW_DUSK && at("EVENING") != null) dark = m >= at("EVENING");   // manual time
@@ -117,9 +134,10 @@ export function createSelector(opts = {}) {
     }
     if (dark) {
       if (m >= morning && m < 12 * 60) return "morning";
-      return (m >= at("LATEEVENING") || m < at("NIGHT")) ? "lateevening" : "evening";
+      return (m >= at("LATEEVENING") || m < Math.min(nightFrom, at("EARLYMORNING"))) ? "lateevening" : "evening";
     }
-    if (s.solar === "sunset") return "goldenhour";
+    // the golden hour lasts until the evening starts, also when that is some time after the sunset
+    if (s.solar === "sunset" || (s.isDay === false && m >= at("AFTERNOON"))) return "goldenhour";
     if (m < at("MIDDAY")) return "morning";
     if (m < at("AFTERNOON")) return "midday";
     return "afternoon";
@@ -168,6 +186,7 @@ export function createSelector(opts = {}) {
       if (want === "earlymorning") return 2;
       return 3;
     }
+    if (want === "midday" && have === "morning") return 0.4;      // no midday picture: the morning one, as when midday is off
     if (DAYTIME[want] && DAYTIME[have]) return 0.5 * Math.abs(DAYTIME[want] - DAYTIME[have]);
     if (NIGHTTIME[want] && NIGHTTIME[have]) return 0.25 * Math.abs(NIGHTTIME[want] - NIGHTTIME[have]);
     if (want === "earlymorning") return DAYTIME[have] ? 2 + 0.5 * (DAYTIME[have] - 1) : 4;
@@ -239,10 +258,10 @@ export function createSelector(opts = {}) {
     // wind speed no longer makes a sky of its own: a "windy" condition counts as cloudy, a breeze under a clear sky stays clear
     const sky = FOLD_SKY[skyOf({ ...state, wind: null })] || skyOf({ ...state, wind: null });
     const t = tempBand(state.temp), temp = FOLD_TEMP[t] || t;
-    return { event: activeEvent(slots, d, requirePictures), temp, hum: "any", sky, moment: FOLD_MOMENT[moment] || moment, weekend: weekendLooks && weekend };
+    return { event: activeEvent(slots, d, requirePictures), temp, hum: "any", sky, moment: foldMoment(moment), weekend: weekendLooks && weekend };
   }
 
-  return { parse, tempBand, humBand, skyOf, momentOf, foldMoment: (m) => FOLD_MOMENT[m] || m, want, choose, score, activeEvent };
+  return { parse, tempBand, humBand, skyOf, momentOf, foldMoment, want, choose, score, activeEvent };
 }
 
 // --- Aggregating several weather entities (weighted) ---------------------------------

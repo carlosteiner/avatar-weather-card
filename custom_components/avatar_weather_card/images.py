@@ -17,23 +17,48 @@ SKIES = ["clear", "cloudy", "wind", "fog", "rain", "storm", "hail", "sleet", "sn
 MOMENTS = ["earlymorning", "morning", "midday", "afternoon", "goldenhour", "evening", "lateevening", "night", "day", "any"]
 _SUFFIX = r"(_weekend)?(_\d+)?"
 MAX_BYTES = 12 * 1024 * 1024
-MAX_KEEP = 100                  # protected circles kept with one picture
-MAX_KEEP_PX = 9000              # their centre and radius, in pixels (pictures are at most 3000 px per side)
+MAX_FEATHER = 4                # edge softening, pixels
+DEFAULT_FEATHER = 1
+DEFAULT_HOLE = 3
+MAX_ERASE_STROKES = 2000       # eraser strokes kept with one picture, their points in all, and the brush size in pixels
+MAX_ERASE_POINTS = 20000
+MAX_ERASE_SIZE = 12
+MAX_KEEP = 100                  # protected shapes (circles, ellipses) kept with one picture
+MAX_KEEP_PX = 9000              # their centre and radii, in pixels (pictures are at most 3000 px per side)
 
 
 def _clean_bg(params: dict | None) -> dict:
-    """The background-removal settings kept with an original: colour "#rrggbb" (empty = detect it), tolerance and gap size 0..100,
-    and the protected circles [[x, y, radius], ...] in pixels of the original (only present when there are some)."""
+    """The background-removal settings kept with an original: colour "#rrggbb" (empty = detect it), tolerance and gap size 0..100, edge softening 0..4 pixels,
+    the protected shapes [[x, y, radius] | [cx, cy, rx, ry, angle], ...] and the eraser strokes [[size, x0, y0, x1, y1, ...], ...] in pixels of the original (each only present when there are some)."""
     p = params if isinstance(params, dict) else {}
     col = str(p.get("color", ""))
     is_num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
     num = lambda k, d: max(0, min(100, int(p[k]))) if is_num(p.get(k)) else d
-    clean = {"color": col if re.fullmatch(r"#[0-9a-fA-F]{6}", col) else "", "tol": num("tol", 50), "hole": num("hole", 15)}
-    circles = p.get("keep") if isinstance(p.get("keep"), list) else []
-    keep = [[max(-MAX_KEEP_PX, min(MAX_KEEP_PX, round(v))) for v in c] for c in circles
-            if isinstance(c, list) and len(c) == 3 and all(is_num(v) for v in c) and c[2] >= 1][:MAX_KEEP]
+    clean = {"color": col if re.fullmatch(r"#[0-9a-fA-F]{6}", col) else "", "tol": num("tol", DEFAULT_TOLERANCE), "hole": num("hole", DEFAULT_HOLE),
+             "feather": max(0, min(MAX_FEATHER, int(p["feather"]))) if is_num(p.get("feather")) else DEFAULT_FEATHER}
+    shapes = p.get("keep") if isinstance(p.get("keep"), list) else []
+    keep = []
+    for c in shapes:                 # [x, y, r] circle | [cx, cy, rx, ry] ellipse | [cx, cy, rx, ry, angle] turned ellipse (radians)
+        if not (isinstance(c, list) and len(c) in (3, 4, 5) and all(is_num(v) for v in c)) or min(c[2], c[3] if len(c) > 3 else 1) < 1:
+            continue
+        s = [max(-MAX_KEEP_PX, min(MAX_KEEP_PX, round(v))) for v in c[:4]]
+        if len(c) == 5:
+            s.append(round(math.remainder(c[4], 2 * math.pi), 4))
+        keep.append(s)
+        if len(keep) >= MAX_KEEP:
+            break
     if keep:
         clean["keep"] = keep
+    erase, points = [], 0
+    for st in p.get("erase") if isinstance(p.get("erase"), list) else []:     # [size, x0, y0, x1, y1, ...] in pixels of the original
+        if not (isinstance(st, list) and 3 <= len(st) <= 2001 and len(st) % 2 == 1 and all(is_num(v) for v in st)):
+            continue
+        if len(erase) >= MAX_ERASE_STROKES or points + len(st) // 2 > MAX_ERASE_POINTS:
+            break
+        erase.append([max(1, min(MAX_ERASE_SIZE, round(st[0])))] + [max(0, min(MAX_KEEP_PX, round(v))) for v in st[1:]])
+        points += len(st) // 2
+    if erase:
+        clean["erase"] = erase
     return clean
 
 
@@ -62,15 +87,15 @@ def normalise(im: Image.Image) -> Image.Image:
     return im
 
 
-DEFAULT_TOLERANCE = 50          # 0..100: how far from the background colour a pixel may be and still count as background
+DEFAULT_TOLERANCE = 45          # 0..100: how far from the background colour a pixel may be and still count as background
 
 
-def remove_background(im: Image.Image, tolerance: int = DEFAULT_TOLERANCE) -> Image.Image:
+def remove_background(im: Image.Image, tolerance: int = DEFAULT_TOLERANCE, feather: int = DEFAULT_FEATHER, hole: int = DEFAULT_HOLE) -> Image.Image:
     """Make a plain background (grey, white... any single colour) transparent. `im` is RGBA and opaque.
     The background colour is the one of the top edge and of the upper part of the sides. Only what is connected to the edge goes,
-    plus the closed gaps of background between legs and arms when they are big enough: a grey-ish detail of the figure (coat, shadow,
-    nail varnish) stays. The edge is softened and its colour cleaned of the background halo.
-    `tolerance` 0..100 (50 = default): higher removes more of the colours near the background, lower keeps more.
+    plus the closed gaps of background between legs and arms when they are thick enough (`hole` 0..100, 0 = all): a grey-ish detail of the figure (coat, shadow,
+    nail varnish) stays. Two phases: pixels close to the background colour go all or nothing, then the edge is softened by `feather` pixels (0..4).
+    `tolerance` 0..100 (45 = default): higher removes more of the colours near the background, lower keeps more.
     ValueError when the edge is not one plain colour, or when the ground reaches both sides of the picture."""
     w, h = im.size
     rgb = im.convert("RGB")
@@ -94,36 +119,40 @@ def remove_background(im: Image.Image, tolerance: int = DEFAULT_TOLERANCE) -> Im
         if reg.getpixel(sd) == 255:
             ImageDraw.floodfill(reg, sd, 128)
     gone = reg.point(lambda v: 255 if v == 128 else 0)
-    # 2. closed gaps (between legs and arms): clearly background-coloured, big enough, not touching the edge.
-    #    The thin fringes along the figure are shaved off first, so only the real gaps are left to look at.
+    # 2. closed gaps (between legs and arms): clearly background-coloured, not connected to the edge, and thick enough. Like the editor:
+    #    a gap goes when the largest circle that fits inside it has a radius of at least `minr` pixels, which follows `hole` (a fraction of the
+    #    picture size, so it does not depend on the resolution). A thin slit is kept, a wide opening goes. hole 0 = every gap.
     cand = ImageChops.multiply(d.point(lambda v: 255 if v < lo else 0), reg.point(lambda v: 255 if v == 255 else 0))
-    core = cand.filter(ImageFilter.MinFilter(7))
-    need = max(20, int(w * h * 0.0003) // 4)
-    for _ in range(400):
-        bb = core.getbbox()
-        if bb is None:
-            break
-        row = core.crop((0, bb[1], w, bb[1] + 1)).getbbox()          # the first row of the mask has at least one pixel
-        ImageDraw.floodfill(core, (row[0], bb[1]), 128)
-        part = core.point(lambda v: 255 if v == 128 else 0)
-        if part.histogram()[255] >= need:
-            gone = ImageChops.lighter(gone, ImageChops.multiply(part.filter(ImageFilter.MaxFilter(7)), cand))
-        core = core.point(lambda v: 255 if v == 255 else 0)
-    # 3. alpha: inside the region a ramp by the distance from the colour, everywhere else fully opaque
-    ramp = d.point(lambda v: 0 if v <= lo else 255 if v >= hi else int((v - lo) * 255 / (hi - lo)))
+    if hole <= 0:
+        gone = ImageChops.lighter(gone, cand)
+    else:
+        minr = max(1.0, hole * 0.00065 * math.sqrt(w * h))
+        core = cand.filter(ImageFilter.MinFilter(2 * max(0, math.ceil(minr) - 1) + 1)) if minr > 1 else cand   # what is thick enough survives the erosion
+        for _ in range(2000):
+            bb = core.getbbox()
+            if bb is None:
+                break
+            row = core.crop((0, bb[1], w, bb[1] + 1)).getbbox()          # the first row of the mask has at least one pixel
+            comp = cand.copy()
+            ImageDraw.floodfill(comp, (row[0], bb[1]), 128)                # the whole gap this pixel belongs to
+            part = comp.point(lambda v: 255 if v == 128 else 0)
+            gone = ImageChops.lighter(gone, part)
+            core = ImageChops.subtract(core, part)
+    # 3. phase 1, all or nothing: inside the region a pixel within the tolerance goes, everywhere else it stays whole
     zone = gone.filter(ImageFilter.MaxFilter(5))
-    alpha = Image.composite(ramp, Image.new("L", (w, h), 255), zone)
+    cut = d.point(lambda v: 0 if v <= (lo + hi) / 2 else 255)
+    alpha = Image.composite(cut, Image.new("L", (w, h), 255), zone)
     # the ground (snow, sand, paving) reaching both sides of the picture: the figure cannot be centred, refuse it
     if alpha.crop((0, int(h * 0.6), 2, h)).getextrema()[1] > 128 and alpha.crop((w - 2, int(h * 0.6), w, h)).getextrema()[1] > 128:
         raise ValueError("the ground reaches both sides of the picture: crop it to a small patch under the feet, or remove the background first")
-    # 4. the semi-transparent edge pixels still carry some background colour: take it out (c = (c - bg*(1-a)) / a)
-    ab, data = alpha.tobytes(), bytearray(rgb.tobytes())
-    for i in (j for j, v in enumerate(ab) if 0 < v < 255):
-        a = ab[i] / 255.0
-        for c in range(3):
-            data[i * 3 + c] = max(0, min(255, int((data[i * 3 + c] - bg[c] * (1 - a)) / a)))
-    out = Image.frombytes("RGB", (w, h), bytes(data)).convert("RGBA")
-    out.putalpha(alpha)
+    # 4. phase 2: the opaque pixels within `feather` pixels of a transparent one get an alpha growing with the distance
+    f = max(0, min(MAX_FEATHER, int(feather)))
+    soft = alpha
+    for k in range(f, 0, -1):
+        near = alpha.filter(ImageFilter.MinFilter(2 * k + 1)).point(lambda v: 255 if v == 0 else 0)
+        soft = Image.composite(Image.new("L", (w, h), round(255 * k / (f + 1))), soft, ImageChops.multiply(near, alpha))
+    out = rgb.convert("RGBA")
+    out.putalpha(soft)
     return out
 
 

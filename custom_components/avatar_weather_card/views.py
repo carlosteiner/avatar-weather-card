@@ -24,7 +24,7 @@ class UploadView(HomeAssistantView):
         if not request["hass_user"].is_admin:
             return self.json_message("Admin required", 403)
         data = self.hass.data[DOMAIN]
-        name, feet, blob, sid, tol, orig, params = None, None, None, None, 50, None, None
+        name, feet, blob, sid, tol, orig, params = None, None, None, None, 45, None, None
         reader = await request.multipart()
         async for part in reader:
             if part.name == "set":
@@ -36,7 +36,7 @@ class UploadView(HomeAssistantView):
                 feet = int(t) if t.isdigit() else None
             elif part.name == "tolerance":
                 t = (await part.text()).strip()
-                tol = int(t) if t.isdigit() and 0 <= int(t) <= 100 else 50
+                tol = int(t) if t.isdigit() and 0 <= int(t) <= 100 else 45
             elif part.name == "original":
                 orig = await part.read(decode=False)
             elif part.name == "params":
