@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.16 (2026-12-27)
+- **Special days:** a name with capital letters, spaces or accents (*Geburtstag*) could not be saved and the error did not say why (issue #5). The name is now converted automatically (*geburtstag*) and a pop-up tells you what changed; the errors say which day and which field is wrong.
+- **Simpler panel:** the long explanations are gone from the page. A small round **i** next to the titles and settings shows them when you click it (Settings, Prompts, Images and the background editor).
+
 ## 0.3.15 (2026-12-22)
 - Background editor: the protected areas are now **ellipses**. Drag the dot in the middle to move one, the squares at the sides to resize it (width and height separately), the round handle above to turn it (hold Shift for steps of 15°); Delete removes the selected one. Circles saved by 0.3.14 open as before.
 - Background editor: the two pictures are as big as the window allows (they were a fixed 300 px high), the pop-up is wider and the controls sit to the right of the pictures (below them on a narrow window), so nothing needs scrolling. New *Preview background*: look at the result on the checkerboard, white, black, red, green, blue or pink (only a preview; the choice is remembered).

@@ -141,10 +141,17 @@ def validate(cfg: dict) -> dict:
     if not isinstance(sd, list):
         raise ValueError("special_days must be a list")
     days, seen = [], set()
-    for d in sd:
+    for n, d in enumerate(sd, 1):
         i, s, e = d.get("id", ""), d.get("start", ""), d.get("end", "")
-        if not NAME_RE.match(i) or i in seen or not DATE_RE.match(s) or not DATE_RE.match(e):
-            raise ValueError(f"invalid special day: {d}")
+        if not i:
+            raise ValueError(f"Special day {n}: the name is missing")
+        if not NAME_RE.match(i):
+            raise ValueError(f"Special day \u201c{i}\u201d: the name can only have lowercase letters (a-z), numbers and _, up to 32 characters")
+        if i in seen:
+            raise ValueError(f"Special day \u201c{i}\u201d: this name is used twice")
+        for label, v in (("start", s), ("end", e)):
+            if not DATE_RE.match(v):
+                raise ValueError(f"Special day \u201c{i}\u201d: the {label} must be month-day, like 12-24 or 12-24 18:00")
         seen.add(i)
         days.append({"id": i, "start": s, "end": e})
     out["special_days"] = days

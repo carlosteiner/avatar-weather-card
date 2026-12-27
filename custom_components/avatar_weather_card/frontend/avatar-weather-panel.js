@@ -1,9 +1,9 @@
 // Avatar Weather Card - admin panel: settings, prompts, images.
-import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.15-5";
-import { detectColor, isOpaque, cutBackground, featherEdge, eraseStrokes, keepShapes, shape, detectPedestal, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.15-5";
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, momentsInUse, MUSIC_TEMPS } from "./selector.js?v=0.3.15-5";
-import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.15-5";
-const VER = "0.3.15-5";
+import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.16";
+import { detectColor, isOpaque, cutBackground, featherEdge, eraseStrokes, keepShapes, shape, detectPedestal, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.16";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, momentsInUse, MUSIC_TEMPS, dayId } from "./selector.js?v=0.3.16";
+import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.16";
+const VER = "0.3.16";
 // The cells of the Images grid (2026-11-08 reduction): 5 temperatures x 4 skies x 5 moments, snow only when cold, no cloudy at night,
 // the same cells on the weekend; music: 3 temperatures x 5 moments x weekday/weekend; special days: <id>_<moment>.
 // The finer names (freezing, heatwave, fog, wind, storm, hail, sleet, snowstorm, midday, goldenhour, lateevening) are still valid
@@ -27,6 +27,8 @@ function cellNames(events, extra) {
   return out;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// The small round "i" next to a title or a setting: a click shows the explanation (html) in a bubble, see _initHelp.
+const info = (about, html) => `<button type="button" class="i" aria-label="${esc("Help: " + about)}" data-help="${esc(html)}">i</button>`;
 
 class AvatarWeatherPanel extends HTMLElement {
   set hass(hass) {
@@ -41,6 +43,7 @@ class AvatarWeatherPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     hydrate(this.shadowRoot, () => this._hass);   // pictures need the login: <img data-asrc> are filled in as blob URLs
     this._initLightbox();
+    this._initHelp();
     try {
       this._cfg = await this._hass.callWS({ type: "avatar_weather_card/config_get" });
     } catch (e) {
@@ -50,6 +53,57 @@ class AvatarWeatherPanel extends HTMLElement {
     this._tab = "settings";
     try { this._lib = await this._hass.callWS({ type: "avatar_weather_card/images_list" }); } catch (e) { this._lib = { slots: {} }; }
     this._render();
+  }
+
+  // The "i" buttons: one bubble for all of them, in the top layer (so also above the picture pop-up). A click elsewhere, Esc or the same "i" closes it.
+  _initHelp() {
+    const root = this.shadowRoot;
+    let was = null;   // the button whose bubble was open when the pointer went down: the browser closes the bubble before the click arrives
+    root.addEventListener("pointerdown", () => { this._down = true; was = this._tip && this._tip.isConnected && this._tip.matches(":popover-open") ? this._tip._for : null; }, true);
+    ["pointerup", "pointercancel"].forEach((n) => window.addEventListener(n, () => { this._down = false; }, true));
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("button.i"), again = b && b === was; was = null;
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (this._tip) this._tip.remove();
+      if (again) return;
+      const tip = (this._tip = document.createElement("div"));
+      tip.className = "tip"; tip.setAttribute("popover", "auto"); tip.setAttribute("role", "note"); tip._for = b;
+      tip.innerHTML = b.dataset.help;
+      (b.closest("dialog") || root).appendChild(tip);
+      tip.showPopover();
+      const a = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, below = a.bottom + 8;
+      tip.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, a.left - 12)) + "px";
+      tip.style.top = Math.max(8, below + h > window.innerHeight - 8 && a.top - h - 8 > 0 ? a.top - h - 8 : Math.min(below, window.innerHeight - h - 8)) + "px";
+    }, true);
+    window.addEventListener("scroll", (e) => { if (this._tip && this._tip.isConnected && e.target !== this._tip) this._tip.remove(); }, true);
+  }
+
+  // A small pop-up with a message and OK.
+  _note(title, html) {
+    const d = document.createElement("dialog");
+    d.className = "note"; d.setAttribute("aria-label", title);
+    d.innerHTML = `<h3>${esc(title)}</h3>${html}<p><button type="button" autofocus>OK</button></p>`;
+    d.querySelector("button").onclick = () => d.close();
+    d.onclose = () => d.remove();
+    this.shadowRoot.appendChild(d);
+    d.showModal();
+  }
+
+  // Special-day names with characters that a picture name cannot have are converted, and a pop-up says what changed.
+  _fixDayIds() {
+    const changed = [];
+    this.shadowRoot.querySelectorAll('#sd input[data-k="id"]').forEach((x) => {
+      const old = x.value.trim(), id = dayId(old);
+      if (id !== old) { x.value = id; changed.push([old, id]); }
+    });
+    if (!changed.length) return;
+    this._collect(); this._updateSpecial();
+    const show = () => setTimeout(() => this._note("Name changed", `${changed.map(([a, b]) => b
+      ? `<p><b>${esc(a)}</b> → <code>${esc(b)}</code></p>` : `<p><b>${esc(a)}</b> cannot be used: please write another name.</p>`).join("")}
+      <p>The name of a special day is also used in the names of its pictures${changed[0][1] ? ` (<code>${esc(changed[0][1])}_morning</code>)` : ""}: only lowercase letters (a-z), numbers and _ are possible.</p>`), 60);
+    // leaving the field by clicking a button (Save, for example): let that click arrive first
+    if (this._down) window.addEventListener("pointerup", show, { once: true }); else show();
   }
 
   // Click any picture to see it big. Arrows (or the keys, or a swipe) step through the visible pictures; Esc, the cross or a click outside closes.
@@ -213,6 +267,14 @@ class AvatarWeatherPanel extends HTMLElement {
         td { padding:3px 6px 3px 0 } button { font:inherit; padding:8px 16px; border-radius:8px; cursor:pointer; border:0;
                 background:var(--primary-color); color:var(--text-primary-color,#fff) }
         button.s { background:transparent; color:var(--primary-text-color); border:1px solid var(--divider-color); padding:4px 10px }
+        button.i { all:unset; box-sizing:border-box; position:relative; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; margin:0 4px; border:1.5px solid currentColor; border-radius:50%;
+                font:italic 700 12px/1 Georgia, "Times New Roman", serif; color:var(--secondary-text-color); vertical-align:middle; cursor:pointer; flex:none }
+        button.i::after { content:""; position:absolute; inset:-9px } button.i:hover, button.i:focus-visible { color:var(--primary-color) } button.i:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px }
+        .tip { position:fixed; inset:auto; margin:0; box-sizing:border-box; width:max-content; max-width:min(380px, calc(100vw - 16px)); max-height:60vh; overflow:auto; padding:12px 14px; border:1px solid var(--divider-color); border-radius:10px;
+                background:var(--card-background-color,#fff); color:var(--primary-text-color); font-size:14px; line-height:1.45; box-shadow:0 6px 24px rgba(0,0,0,.35); overflow-wrap:anywhere }
+        .tip p { margin:0 0 8px } .tip > :last-child { margin-bottom:0 } .tip ul, .tip ol { margin:0 0 8px; padding-left:20px } a { color:var(--primary-color) }
+        dialog.note { box-sizing:border-box; max-width:min(420px, calc(100vw - 32px)); padding:18px 20px; border:1px solid var(--divider-color); border-radius:12px; background:var(--card-background-color,#fff); color:var(--primary-text-color); line-height:1.45 }
+        dialog.note::backdrop { background:rgba(10,14,20,.6) } dialog.note h3 { margin:0 0 10px } dialog.note p { margin:0 0 10px } dialog.note p:last-child { margin:14px 0 0; text-align:right }
         #msg { margin-left:12px } .err { color:var(--error-color) }
         .tabs { display:flex; gap:8px; margin:12px 0 4px } .tabs button { background:transparent; color:var(--primary-text-color); border:1px solid var(--divider-color) }
         .tabs button.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:transparent }
@@ -306,27 +368,17 @@ class AvatarWeatherPanel extends HTMLElement {
     const setName = this._lib.set_name || pr.set;
     const fileName = `awc-prompts-${pr.set || "set"}.txt`;
     body.innerHTML = `
-      <h2>Prompts of the set “${esc(setName)}”</h2>
-      <p class="h">Every picture's prompt is made of the <b>four shared sections</b> below (style, character, and the pose for weather or for music) plus the <b>scene</b> of that one picture.
-        You edit a picture's scene in the <b>Images</b> tab (tap its cell), where the whole prompt is ready to copy into your image generator.</p>
+      <h2>Prompts of the set “${esc(setName)}” ${info("prompts", `<p>Every picture's prompt is made of the <b>four shared sections</b> below (style, character, and the pose for weather or for music) plus the <b>scene</b> of that one picture.</p><p>You edit a scene in the <b>Images</b> tab: tap its cell. The whole prompt is there, ready to copy into your image generator.</p>`)}</h2>
       <div style="padding:10px 14px;border-radius:10px;background:var(--card-background-color)">
         <div>${pr.custom ? `This set has <b>its own prompt file</b>` : `This set uses the <b>built-in prompts</b>`}: ${nScenes} scenes.${p.bad.length ? ` <span class="err">Sections not understood: ${esc(p.bad.join(", "))}</span>` : ""}</div>
         <p style="margin:10px 0 0"><button class="s" id="pdl">Download the prompt file</button> <button class="s" id="pload">Load a prompt file…</button><input type="file" id="pfile" accept=".txt,.md,text/plain,text/markdown" hidden>
           <button class="s" id="preset" ${pr.custom ? "" : "disabled"}>Back to the built-in prompts</button></p>
         <div id="pfmsg" class="h" style="margin-top:6px"></div>
       </div>
-      <h2>Write your own prompts with an AI</h2>
-      <p class="h">The prompt file is plain text divided into sections (<code>## STYLE</code>, <code>## CHARACTER</code>, <code>## POSE WEATHER</code>, <code>## POSE MUSIC</code>, then one <code>## picture_name</code> per picture).
-        The easiest way to make your own is to let an AI chatbot write it:</p>
-      <ol class="h" style="opacity:.85">
-        <li>Download the instructions: they explain the format and the rules that make good pictures, list every picture name you need (your special days included) and contain the current file as the example.</li>
-        <li>Give that file to the chatbot together with your wishes, for example: <i>“a man in his forties with a beard, a beagle instead of the poodle, watercolour style, he never wears shorts”</i>.</li>
-        <li>Save the chatbot's answer as a .txt file and load it with <b>Load a prompt file</b> above.</li>
-      </ol>
+      <h2>Write your own prompts with an AI ${info("writing prompts with an AI", `<ol><li>Download the instructions. They explain the format, list every picture name you need (your special days included) and contain the current file as the example.</li><li>Give that file to an AI chatbot together with your wishes, for example: <i>“a man in his forties with a beard, a beagle instead of the poodle, watercolour style, he never wears shorts”</i>.</li><li>Save the answer as a .txt file and load it with <b>Load a prompt file</b> above.</li></ol><p>The file is plain text in sections: <code>## STYLE</code>, <code>## CHARACTER</code>, <code>## POSE WEATHER</code>, <code>## POSE MUSIC</code>, then one <code>## picture_name</code> per picture.</p>`)}</h2>
       <p><button id="pai">Download the instructions for an AI</button></p>
-      <h2>Shared sections</h2>
-      <p class="h">These are in every prompt. Changing them changes all the pictures of this set that you generate from now on.</p>
-      <div id="parts">${SHARED.map(([k, label, hint]) => `<div style="margin:12px 0"><b>${esc(label)}</b> <small>${esc(hint)}</small>
+      <h2>Shared sections ${info("shared sections", "These are in every prompt. Changing them changes all the pictures of this set that you generate from now on.")}</h2>
+      <div id="parts">${SHARED.map(([k, label, hint]) => `<div style="margin:12px 0"><b>${esc(label)}</b> ${info(label, esc(hint))}
         <textarea data-part="${esc(k)}" rows="${k === "STYLE" ? 9 : 5}">${esc(p.shared[k] || "")}</textarea></div>`).join("")}</div>
       <p><button id="psave">Save shared sections</button><span id="pmsg" style="margin-left:12px"></span></p>`;
     const fmsg = r.getElementById("pfmsg"), say = (el, t, bad) => { el.className = bad ? "err" : "h"; el.textContent = t; };
@@ -407,7 +459,7 @@ class AvatarWeatherPanel extends HTMLElement {
           <button class="s" data-s-del="${esc2(x.id)}" ${on ? 'disabled title="Make another set active first"' : ""}>Delete</button></p>
         ${edit === x.id ? `<div style="margin:8px 0 0 26px">${field("name", "Name", x.name, 360)}${field("description", "Description", x.description)}
           ${field("author", "Author", x.author, 260)}${field("license", "Licence (e.g. CC BY 4.0)", x.license, 260)}${field("version", "Version", x.version, 120)}${field("attribution", "Credits / attribution", x.attribution)}
-          <p style="margin:0"><button data-s-save="${esc2(x.id)}">Save</button> <small>Author, licence and credits are written in the zip when you export or share the set.</small></p></div>` : ""}
+          <p style="margin:0"><button data-s-save="${esc2(x.id)}">Save</button> ${info("set details", "Author, licence and credits are written in the zip when you export or share the set.")}</p></div>` : ""}
       </div>`;
     });
     const items = (cat.catalog || []).map((c) => {
@@ -424,34 +476,28 @@ class AvatarWeatherPanel extends HTMLElement {
         <p style="margin:8px 0 0">${b.damaged ? "" : `${byId[b.set] || b.set ? `<button data-s-br="${esc2(b.id)}" data-set="${esc2(b.set)}" data-n="${b.count}">Restore</button> ` : ""}<button class="${b.set ? "s" : ""}" data-s-brn="${esc2(b.id)}">Restore as a new set</button> `}<button class="s" data-s-bdl="${esc2(b.id)}">Download</button> <button class="s" data-s-bd="${esc2(b.id)}">Delete</button></p></div>`);
     // the three long lists are collapsible, closed by default; what the user opened stays open when the box is redrawn
     const open = (this._setsOpen = this._setsOpen || {});
-    const sec = (key, title, note, body) => `<details class="ssec" data-sec="${key}" ${open[key] ? "open" : ""}>
-        <summary><h3>${title}</h3>${note ? ` <small class="h">${note}</small>` : ""}</summary>${body}</details>`;
+    const sec = (key, title, note, help, body) => `<details class="ssec" data-sec="${key}" ${open[key] ? "open" : ""}>
+        <summary><h3>${title}</h3> ${info(title, help)}${note ? ` <small class="h">${note}</small>` : ""}</summary>${body}</details>`;
     const nUpd = (cat.catalog || []).filter((c) => byId[c.id] && c.version && byId[c.id].version !== c.version).length;
     const nBak = (Array.isArray(bk) ? bk : bk.backups || []).length;
     box.innerHTML = `<style>
         details.ssec { margin:14px 0 0 } details.ssec label { margin:0 } details.ssec > summary { padding:4px 0 } details.ssec > summary h3 { display:inline; margin:0; font-size:1.1em }
       </style>
-      ${sec("sets", "Your sets", `${sets.length} · active: <b>${esc2(nameOf0(active))}</b>`, `
-      <p class="h">You can keep several sets of pictures (different characters or styles). The <b>active</b> set (radio button) is the one you see and edit in the <b>Images</b> tab.
-        The cards use the active set too, unless you pick another set in the card's own settings: so every card can show a different character.</p>
+      ${sec("sets", "Your sets", `${sets.length} · active: <b>${esc2(nameOf0(active))}</b>`, `<p>You can keep several sets of pictures (different characters or styles). The <b>active</b> set (round button) is the one you see and edit in the <b>Images</b> tab.</p><p>The cards use the active set too, unless you pick another set in the card's own settings: so every card can show a different character.</p>`, `
       ${rows.join("")}
       <p><button id="s-new">New empty set</button> <button class="s" id="s-imp">Import a zip…</button><input type="file" id="s-file" accept=".zip,application/zip" hidden></p>
       <div id="s-newform" hidden style="${panel}">${field("name", "Name of the new set", "", 360)}<p style="margin:0"><button id="s-create">Create</button> <button class="s" id="s-cancel">Cancel</button></p></div>`)}
       <div id="smsg" class="h"></div>
 
-      ${sec("more", "Get more sets", cat.error ? "catalog not available" : `${(cat.catalog || []).length} in the catalog${nUpd ? ` · <b>${nUpd} update${nUpd > 1 ? "s" : ""} available</b>` : ""}`, `
-      <p class="h">Sets from the catalog are installed <b>as new sets</b>: your other sets are never touched. If you already have that set, you can update it (its pictures are replaced, with an optional backup).</p>
+      ${sec("more", "Get more sets", cat.error ? "catalog not available" : `${(cat.catalog || []).length} in the catalog${nUpd ? ` · <b>${nUpd} update${nUpd > 1 ? "s" : ""} available</b>` : ""}`, `Sets from the catalog are installed <b>as new sets</b>: your other sets are never touched. If you already have that set, you can update it (its pictures are replaced, with an optional backup).`, `
       ${cat.error ? `<p class="err">Could not load the catalog (${esc2(cat.error)}). You can still import a zip with the button in Your sets.</p>` : ""}
       ${items.join("")}${!items.length && !cat.error ? `<p class="h">The catalog has no sets yet.</p>` : ""}`)}
 
-      ${sec("bak", "Backups", nBak ? `${nBak}` : "none yet", `
-      <p class="h">A backup is a copy of one set's pictures, kept on Home Assistant (up to 20). <b>Restore</b> brings back the pictures and the prompts of the set it was taken from (or recreates the set if you deleted it); if that set still exists you are asked first, because it is overwritten. <b>Restore as a new set</b> adds the backup as a separate set (unless a set with the same name exists: then you are asked to overwrite it). Backups made before sets existed can only be restored as a new set.</p>
+      ${sec("bak", "Backups", nBak ? `${nBak}` : "none yet", `<p>A backup is a copy of one set's pictures, kept on Home Assistant (up to 20).</p><p><b>Restore</b> brings back the pictures and the prompts of the set it was taken from (or recreates the set if you deleted it). If that set still exists you are asked first, because it is overwritten.</p><p><b>Restore as a new set</b> adds the backup as a separate set. If a set with the same name exists you are asked to overwrite it. Backups made before sets existed can only be restored this way.</p>`, `
       ${baks.join("") || `<p class="h">No backups yet.</p>`}`)}
 
-      ${sec("share", "Share a set", "", `
-      <p class="h">1. Fill in <i>Rename / details</i> (name, author, <b>licence</b>, credits: say which models made the pictures).
-        2. <i>Export zip</i>. 3. Send the zip to the images repository: <a href="${esc2(this._imagesRepoUrl())}" target="_blank" rel="noopener">${esc2(this._imagesRepoUrl())}</a> (open a pull request adding it, or an issue with the zip attached).
-        Only share pictures you are allowed to share under the licence you wrote.</p>`)}`;
+      ${sec("share", "Share a set", "", `<ol><li>Fill in <i>Rename / details</i>: name, author, <b>licence</b>, credits (say which models made the pictures).</li><li><i>Export zip</i>.</li><li>Send the zip to the images repository: open a pull request adding it, or an issue with the zip attached.</li></ol><p>Only share pictures you are allowed to share under the licence you wrote.</p>`, `
+      <p class="h">Export the zip, then send it to <a href="${esc2(this._imagesRepoUrl())}" target="_blank" rel="noopener">the images repository</a>.</p>`)}`;
     box.querySelectorAll("details.ssec").forEach((d) => d.addEventListener("toggle", () => { open[d.dataset.sec] = d.open; }));
     const msgEl = box.querySelector("#smsg"), nameOf = (id) => (byId[id] ? byId[id].name : id);
     const msg = (t, bad) => { msgEl.className = bad ? "err" : "h"; msgEl.textContent = t; };
@@ -647,24 +693,20 @@ class AvatarWeatherPanel extends HTMLElement {
       const [tot, done] = doneOf(s), open = !!st.open[s.key], wk = st.mode[s.key] === "w";
       let inner = "";
       if (open) {
-        inner = `<p class="gintro">${INTRO[s.key] || (s.kind === "band" ? "Pictures for this time of day. Where a cell has no picture of its own, the closest one is used." : "")}</p>
-          <details class="cov" open><summary>What comes out, by ${s.kind === "events" ? "day and time" : s.kind === "music" ? "temperature and time" : "temperature and weather"}</summary>
+        inner = `<details class="cov" open><summary>What comes out, by ${s.kind === "events" ? "day and time" : s.kind === "music" ? "temperature and time" : "temperature and weather"} ${info("this table", `<p>Tap a cell to see what comes out and to add or replace its picture.</p><ul><li><b>exact</b>: the cell has its own picture</li><li><b>good</b>, <b>fallback</b>, <b>weak fallback</b>: the closest picture is used, from very similar to quite different</li><li><b>nothing</b>: there is no picture to show</li></ul>`)}</summary>
             ${s.kind === "events" ? "" : `<div class="covmode"><button type="button" data-mode="d" data-sec="${s.key}" aria-pressed="${!wk}">Weekdays</button><button type="button" data-mode="w" data-sec="${s.key}" aria-pressed="${wk}">Weekend</button></div>`}
             <div class="covlegend"><span><i class="q0"></i>exact</span><span><i class="q1"></i>good</span><span><i class="q2"></i>fallback</span><span><i class="q3"></i>weak fallback</span><span><i class="q4"></i>nothing</span></div>
-            <div class="covwrap">${gridFor(s)}</div><p class="covinfo">Tap a cell to see what comes out and to add or replace its picture.</p>
+            <div class="covwrap">${gridFor(s)}</div><p class="covinfo">Tap a cell.</p>
             <div class="covpanel" data-sec="${s.key}" ${st.sel && st.sel.sec === s.key ? "" : "hidden"}></div></details>
           <ul class="slots">${listFor(s) || `<li class="h" style="list-style:none">No pictures yet.</li>`}</ul>`;
       }
-      return `<section class="group"><header class="ghead"><h3><button type="button" class="gtog" data-sec="${s.key}" aria-expanded="${open}">${esc(s.title)}</button></h3><span class="gcount">${done} / ${tot}</span></header>${open ? `<div class="gbody">${inner}</div>` : ""}</section>`;
+      return `<section class="group"><header class="ghead"><h3><button type="button" class="gtog" data-sec="${s.key}" aria-expanded="${open}">${esc(s.title)}</button></h3>${info(s.title, INTRO[s.key] || "Pictures for this time of day. Where a cell has no picture of its own, the closest one is used.")}<span class="gcount">${done} / ${tot}</span></header>${open ? `<div class="gbody">${inner}</div>` : ""}</section>`;
     };
     const totalCells = SECTIONS.reduce((a, s) => a + doneOf(s)[0], 0), totalDone = SECTIONS.reduce((a, s) => a + doneOf(s)[1], 0);
     body.innerHTML = `
-      <h2>Images <small>${all.length}</small></h2>
-      <p class="h" style="padding:8px 12px;border-radius:10px;background:var(--card-background-color)">You are editing the set <b>${esc(lib.set_name || lib.set || "")}</b> (the active one). To work on another set, or to install, rename, back up or share sets, go to the <b>Settings</b> tab, <i>Picture sets</i>.</p>
-      <p class="h"><b>${totalDone}</b> of ${totalCells} cells have a picture of their own (weekdays and weekend); the other cells use the closest picture.
-        <b>Drop or paste (Ctrl+V) pictures</b> on a cell or anywhere on this page: they are named automatically after the selected cell (a second picture for the same cell becomes an alternative, <code>_2</code>, <code>_3</code>…).
-        A file already named like a slot (<code>mild_rain_afternoon.png</code>) keeps its name and replaces that picture.</p>
-      <p class="h">Tap a cell to see its prompt, ready to copy into your image generator: the shared sections (Prompts tab) plus the cell's own scene, which you can edit there. ${pr.custom ? "This set has its own prompt file." : "This set uses the built-in prompts."}</p>
+      <h2>Images of the set “${esc(lib.set_name || lib.set || "")}” ${info("images", `<p>This is the active set. To work on another one, or to install, rename, back up or share sets, go to <b>Settings</b>, <i>Picture sets</i>.</p><p><b>To see a prompt:</b> tap a cell. It is ready to copy into your image generator, and you can edit the cell's own scene there. ${pr.custom ? "This set has its own prompt file." : "This set uses the built-in prompts."}</p>`)}</h2>
+      <p class="h"><b>${totalDone}</b> of ${totalCells} cells have their own picture ${info("cells", `Weekdays and weekend together, ${all.length} pictures in all. The other cells use the closest picture.`)}<br>
+        <b>Drop or paste (Ctrl+V)</b> pictures on a cell or anywhere on this page ${info("adding pictures", `<p>Pictures are named automatically after the selected cell. A second picture for the same cell becomes an alternative (<code>_2</code>, <code>_3</code>…).</p><p>A file already named like a cell (<code>mild_rain_afternoon.png</code>) keeps its name and replaces that picture.</p>`)}</p>
       <div class="log" id="ilog"></div>
       ${SECTIONS.map(secHtml).join("")}`;
     const log = r.getElementById("ilog"), say = (t, bad) => { const d = document.createElement("div"); d.textContent = t; if (bad) d.className = "err"; log.appendChild(d); };
@@ -755,18 +797,18 @@ class AvatarWeatherPanel extends HTMLElement {
         <b>Background of <code>${esc(n)}</code></b>
         <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:8px 0">
         <div id="bgl" style="display:flex;gap:14px;flex:0 0 auto">
-          <div><div class="h">Original: click to pick the colour</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgo" style="display:block;cursor:crosshair"></canvas></div></div>
+          <div><div class="h">Original ${info("original", "Click the picture to pick the background colour.")}</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgo" style="display:block;cursor:crosshair"></canvas></div></div>
           <div><div class="h">Result</div><div class="bgv" style="overflow:hidden;border-radius:6px;line-height:0;touch-action:none"><canvas id="bgr" style="display:block"></canvas></div></div>
         </div>
         <div id="bgside" style="flex:1 1 280px;min-width:260px;max-width:420px">
-        <p style="margin:6px 0">Preview background <span id="bgbgs"></span> <span class="h">only for looking at the result: the picture stays transparent</span></p>
-        <p style="margin:6px 0">Zoom <button class="s" id="bgzo" type="button" title="Zoom out">\u2212</button> <button class="s" id="bgz1" type="button" title="Back to the whole picture" style="min-width:56px">100%</button> <button class="s" id="bgzi" type="button" title="Zoom in">+</button> <span class="h">mouse wheel or pinch to zoom, drag to move: both pictures move together</span></p>
-        <p style="margin:6px 0">Colour <input type="color" id="bgc"> <code id="bgch"></code> <button class="s" id="bgauto" type="button">Detect</button></p>
-        <p style="margin:6px 0">Tolerance <input type="range" id="bgt" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bgtv"></b> <span class="h">how close to the colour still counts as background</span></p>
-        <p style="margin:6px 0">Gap size <input type="range" id="bgh" min="0" max="100" style="vertical-align:middle;width:200px"> <b id="bghv"></b> <span class="h">how wide a closed gap (between legs, arms) must be to be removed; 0 = all</span></p>
-        <p style="margin:6px 0">Edge softness <input type="range" id="bgf" min="0" max="4" step="1" style="vertical-align:middle;width:200px"> <b id="bgfv"></b> <span class="h">pixels: the edge is cut all or nothing, then softened by this many pixels; 0 = hard edge</span></p>
-        <p style="margin:6px 0">Protect <button class="s" id="bgkb" type="button" aria-pressed="false">Protect area</button> <button class="s" id="bgkp" type="button" title="Finds the ellipse of the base she stands on">Automatic base</button> <button class="s" id="bgku" type="button">Undo last</button> <button class="s" id="bgkc" type="button">Remove all</button> <b id="bgkn"></b> <span class="h">nothing inside a shape is removed, background included. Hold P, click the centre, move, click again; or press <i>Protect area</i> and drag from the centre outwards. Then drag the dot in the middle to move it, the squares at the sides to make it an ellipse, the round handle above to turn it (Shift = steps of 15°); Delete removes the selected one. Esc cancels the shape being drawn.</span></p>
-        <p style="margin:6px 0">Eraser <button class="s" id="bgeb" type="button" aria-pressed="false">Erase pixels</button> size <input type="range" id="bges" min="1" max="12" step="1" value="1" style="vertical-align:middle;width:120px"> <b id="bgesv">1</b> px <button class="s" id="bgeu" type="button">Undo last</button> <button class="s" id="bgec" type="button">Remove all</button> <b id="bgen"></b> <span class="h">the opposite of protecting: hold F (or press <i>Erase pixels</i>) and click, or drag, to make single pixels transparent (inside a protected area nothing is erased). Zoom in to be precise.</span></p>
+        <p style="margin:6px 0">Preview background <span id="bgbgs"></span> ${info("preview background", "Only for looking at the result: the picture stays transparent.")}</p>
+        <p style="margin:6px 0">Zoom <button class="s" id="bgzo" type="button" title="Zoom out">\u2212</button> <button class="s" id="bgz1" type="button" title="Back to the whole picture" style="min-width:56px">100%</button> <button class="s" id="bgzi" type="button" title="Zoom in">+</button> ${info("zoom", "Mouse wheel or pinch to zoom, drag to move. Both pictures move together.")}</p>
+        <p style="margin:6px 0">Colour <input type="color" id="bgc"> <code id="bgch"></code> <button class="s" id="bgauto" type="button">Detect</button> ${info("colour", "The background colour to remove. <b>Detect</b> finds it by itself; you can also click it in the original picture.")}</p>
+        <p style="margin:6px 0">Tolerance <input type="range" id="bgt" min="0" max="100" style="vertical-align:middle;width:160px"> <b id="bgtv"></b> ${info("tolerance", "How close to the colour still counts as background. Higher removes more.")}</p>
+        <p style="margin:6px 0">Gap size <input type="range" id="bgh" min="0" max="100" style="vertical-align:middle;width:160px"> <b id="bghv"></b> ${info("gap size", "How wide a closed gap (between the legs or arms) must be to be removed. 0 = all.")}</p>
+        <p style="margin:6px 0">Edge softness <input type="range" id="bgf" min="0" max="4" step="1" style="vertical-align:middle;width:160px"> <b id="bgfv"></b> ${info("edge softness", "The edge is cut all or nothing, then softened by this many pixels. 0 = hard edge.")}</p>
+        <p style="margin:6px 0">Protect <button class="s" id="bgkb" type="button" aria-pressed="false">Protect area</button> <button class="s" id="bgkp" type="button" title="Finds the ellipse of the base she stands on">Automatic base</button> <button class="s" id="bgku" type="button">Undo last</button> <button class="s" id="bgkc" type="button">Remove all</button> <b id="bgkn"></b> ${info("protect", `<p>Nothing inside a protected shape is removed, background included.</p><ul><li><b>Draw:</b> press <i>Protect area</i> and drag from the centre outwards. Or hold P, click the centre, move, click again. Esc cancels.</li><li><b>Move:</b> drag the dot in the middle.</li><li><b>Resize:</b> drag the squares at the sides.</li><li><b>Turn:</b> drag the round handle above (Shift = steps of 15°).</li><li><b>Remove:</b> press Delete.</li></ul><p><b>Automatic base</b> finds the base the character stands on.</p>`)}</p>
+        <p style="margin:6px 0">Eraser <button class="s" id="bgeb" type="button" aria-pressed="false">Erase pixels</button> size <input type="range" id="bges" min="1" max="12" step="1" value="1" style="vertical-align:middle;width:120px"> <b id="bgesv">1</b> px <button class="s" id="bgeu" type="button">Undo last</button> <button class="s" id="bgec" type="button">Remove all</button> <b id="bgen"></b> ${info("eraser", "Makes single pixels transparent: press <i>Erase pixels</i> (or hold F) and click or drag. Inside a protected area nothing is erased. Zoom in to be precise.")}</p>
         <p class="err" id="bgwarn" hidden>The ground reaches both sides of the picture: it will not be centred. Crop it to a small patch under the feet.</p>
         <p style="margin:8px 0 0"><button id="bgsave" type="button">Save</button> <button class="s" id="bgclose" type="button">Close</button><span id="bgmsg" style="margin-left:10px"></span></p></div></div></div>`;
       const q = (id) => host.querySelector("#" + id), co = q("bgo"), cr = q("bgr");
@@ -1041,8 +1083,7 @@ class AvatarWeatherPanel extends HTMLElement {
         ? `<div style="display:flex;gap:12px;flex-wrap:wrap">${ex.map((n) => `<div class="card" style="width:150px"><img style="height:210px" data-asrc="${src(n)}"><div>${esc(n)}</div><button class="s" data-del="${esc(n)}">Delete</button>${(slots[n] || {}).orig ? `<button class="s" data-bg="${esc(n)}">Background…</button>` : ""}</div>`).join("")}</div><div id="bged"></div>`
         : `<p class="h"><span class="err">No picture of its own yet.</span> ${c && c.name ? `Today this cell shows <code>${esc(c.name)}</code> (${WORDS[c.q]}).` : "There is no other picture to fall back on."}</p>${c && c.name ? `<img style="height:150px;opacity:.6" src="${src(c.name)}">` : ""}`;
       const scene = sceneOf(pr.p, nm), full = assemble(pr.p, nm);
-      const prompt = `<h4 style="margin:14px 0 4px">Scene of this picture</h4>
-          <p class="h">What happens in this one picture: clothes, what each hand holds, light, mood${s.kind === "music" ? "" : ", the ground under the feet"}. The shared sections are added in front of it.</p>
+      const prompt = `<h4 style="margin:14px 0 4px">Scene of this picture ${info("scene", `What happens in this one picture: clothes, what each hand holds, light, mood${s.kind === "music" ? "" : ", the ground under the feet"}. The shared sections (Prompts tab) are added in front of it.`)}</h4>
           <textarea id="iscene" rows="6" placeholder="No scene yet for ${esc(nm)}: write one here.">${esc(scene)}</textarea>
           <p><button class="s" id="isave">Save scene</button><span id="ismsg" style="margin-left:10px"></span></p>
           <h4 style="margin:14px 0 4px">The whole prompt</h4>
@@ -1084,15 +1125,15 @@ class AvatarWeatherPanel extends HTMLElement {
   _renderSettings() {
     const c = this._cfg, xm = c.options.extra_moments || [];
     this._psecOpen = this._psecOpen || {};   // the sections are closed by default; one the user opened stays open across redraws
+    const nx = (x) => cellNames(c.special_days.map((d) => d.id).filter(Boolean), x).length;
     const weather = this._ids("weather"), cals = this._ids("calendar");
     const name = (e) => `${esc(this._hass.states[e]?.attributes.friendly_name || e)} <small>${esc(e)}</small>`;
     this.shadowRoot.getElementById("body").innerHTML = `
-        <details class="psec" data-psec="sets" ${this._psecOpen['sets'] ? "open" : ""}><summary><h2>Picture sets</h2></summary>
+        <details class="psec" data-psec="sets" ${this._psecOpen['sets'] ? "open" : ""}><summary><h2>Picture sets</h2> ${info("picture sets", "The characters: choose the active one, install more, back up and share.")}</summary>
         <div id="sets"><p class="h">Loading…</p></div>
         </details>
 
-        <details class="psec" data-psec="weather" ${this._psecOpen['weather'] ? "open" : ""}><summary><h2>Weather sources</h2></summary>
-        <p class="h">Tick the weather entities to use and give each a weight: temperature, humidity and wind are averaged with these weights, and the sky condition is the one with the highest total weight.</p>
+        <details class="psec" data-psec="weather" ${this._psecOpen['weather'] ? "open" : ""}><summary><h2>Weather sources</h2> ${info("weather sources", `<p>Tick the weather entities to use and give each a <b>weight</b>.</p><p>Temperature, humidity and wind are averaged with these weights. The sky condition is the one with the highest total weight.</p>`)}</summary>
         <table id="wt"><tr><td></td><td><small>entity</small></td><td><small>now</small></td><td><small>weight</small></td></tr>
         ${weather.map((e) => { const src = c.weather_sources.find((x) => x.entity === e); const st = this._hass.states[e]; const a = st.attributes || {};
           return `<tr><td><input type="checkbox" data-w="${esc(e)}" ${src ? "checked" : ""}></td><td>${name(e)}</td>
@@ -1103,26 +1144,24 @@ class AvatarWeatherPanel extends HTMLElement {
         <div id="result" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--card-background-color)"></div>
         </details>
 
-        <details class="psec" data-psec="holidays" ${this._psecOpen['holidays'] ? "open" : ""}><summary><h2>Public holidays</h2></summary>
-        <p class="h">Holiday calendar (HA "Holiday" integration). Holidays use the weekend look.</p>
+        <details class="psec" data-psec="holidays" ${this._psecOpen['holidays'] ? "open" : ""}><summary><h2>Public holidays</h2> ${info("public holidays", "On holidays the avatar uses the weekend look.")}</summary>
+        <p>Holiday calendar ${info("holiday calendar", "A calendar made by the “Holiday” integration of Home Assistant (Settings → Devices &amp; services).")}</p>
         <select id="cal"><option value="">— none —</option>${cals.map((e) => `<option value="${esc(e)}" ${c.holiday_calendar === e ? "selected" : ""}>${esc(this._hass.states[e]?.attributes.friendly_name || e)} (${esc(e)})</option>`).join("")}</select>
         <div id="hol" style="margin-top:8px"></div>
-        <p class="h" style="margin-top:12px">Extra holidays (local feasts), one per line: MM-DD (every year) or YYYY-MM-DD.</p>
+        <p style="margin-top:12px">Extra holidays ${info("extra holidays", `<p>Local feasts that are not in the calendar, one per line, month first:</p><ul><li><code>06-24</code>: 24 June, every year</li><li><code>2027-06-24</code>: only that year</li></ul>`)}</p>
         <textarea id="extra">${esc(c.extra_holidays.join("\n"))}</textarea>
         <div id="extrainfo" class="h" style="margin-top:4px"></div>
         </details>
 
-        <details class="psec" data-psec="special" ${this._psecOpen['special'] ? "open" : ""}><summary><h2>Special days</h2></summary>
-        <p class="h">Dates as MM-DD or "MM-DD HH:MM". The id is the picture-name prefix (e.g. halloween_morning). The first matching row wins.</p>
-        <table id="sd"><tr><td><small>id</small></td><td><small>start</small></td><td><small>end</small></td><td></td><td><small>pictures</small></td></tr>
+        <details class="psec" data-psec="special" ${this._psecOpen['special'] ? "open" : ""}><summary><h2>Special days</h2> ${info("special days", "Days with pictures of their own (a birthday, Halloween…). The weather is ignored on these days. When two overlap, the first one in the list wins: move it with the arrows.")}</summary>
+        <table id="sd"><tr><td><small>name</small>${info("name", `<p>The first part of the picture names: <code>birthday</code> → <code>birthday_morning</code>.</p><p>Only lowercase letters, numbers and _ are possible. Anything else is converted automatically.</p>`)}</td><td><small>start</small>${info("start", `<p>Month first, then day: <code>12-24</code> is 24 December, every year.</p><p>You can add a time: <code>12-24 18:00</code>.</p>`)}</td><td><small>end</small>${info("end", `<p>The last day, written like the start: <code>12-26</code>. For a single day write the same date.</p><p>You can add a time: <code>12-26 12:00</code>.</p>`)}</td><td></td><td><small>pictures</small>${info("pictures", "How many pictures this day has in the active set. Add them in the <b>Images</b> tab.")}</td></tr>
           ${c.special_days.map((d, i) => `<tr><td><input data-k="id" data-i="${i}" value="${esc(d.id)}" size="14"></td><td><input data-k="start" data-i="${i}" value="${esc(d.start)}" size="12"></td><td><input data-k="end" data-i="${i}" value="${esc(d.end)}" size="12"></td><td><button class="s" data-up="${i}" ${i === 0 ? "disabled" : ""} title="Move up">▲</button> <button class="s" data-down="${i}" ${i === c.special_days.length - 1 ? "disabled" : ""} title="Move down">▼</button> <button class="s" data-del="${i}">✕</button></td><td class="sdinfo" data-i="${i}"></td></tr>`).join("")}
         </table>
         <div id="sdwarn" style="margin:6px 0"></div>
         <p><button class="s" id="add">+ Add special day</button></p>
         </details>
 
-        <details class="psec" data-psec="thresholds" ${this._psecOpen['thresholds'] ? "open" : ""}><summary><h2>Thresholds and options</h2></summary>
-        <p class="h">These decide which picture is wanted. There are five temperature bands (°C) and they pick the outfit. Humidity does not change the picture. The music pictures use only three temperatures: cold (with chilly), mild, hot (with warm). The sky is clear, cloudy, rain or snow: fog, wind and a windy condition count as cloudy, storms and hail as rain, sleet and snowstorms as snow.</p>
+        <details class="psec" data-psec="thresholds" ${this._psecOpen['thresholds'] ? "open" : ""}><summary><h2>Thresholds and options</h2> ${info("thresholds and options", `<p>These decide which picture is wanted.</p><ul><li><b>Temperature:</b> five bands, which pick the outfit. The music pictures use only three: cold (with chilly), mild, hot (with warm).</li><li><b>Sky:</b> clear, cloudy, rain or snow. Fog and wind count as cloudy, storms and hail as rain, sleet and snowstorms as snow.</li><li><b>Humidity</b> does not change the picture.</li></ul>`)}</summary>
         <table id="tb" style="width:auto">
           ${(() => {
             const T = c.options.temp_bands;
@@ -1133,28 +1172,27 @@ class AvatarWeatherPanel extends HTMLElement {
           })()}
         </table>
         <p style="margin:10px 0 2px">
-        <label><input type="checkbox" data-op="weekend_looks" ${c.options.weekend_looks ? "checked" : ""}> Use the weekend look on weekends and holidays</label>
-        <label>Alternate pictures (_1, _2…) change every <input type="number" min="1" max="1440" style="width:64px" data-op="rotate_minutes" value="${c.options.rotate_minutes}"> minutes</label></p>
+        <label><input type="checkbox" data-op="weekend_looks" ${c.options.weekend_looks ? "checked" : ""}> Weekend look on weekends and holidays ${info("weekend look", "Uses the pictures made for the weekend (<code>_weekend</code>). When off, the weekday pictures are used every day.")}</label>
+        <label>Change alternative pictures every <input type="number" min="1" max="1440" style="width:64px" data-op="rotate_minutes" value="${c.options.rotate_minutes}"> minutes ${info("alternative pictures", "When a cell has more than one picture (<code>_2</code>, <code>_3</code>…) they are shown in turn.")}</label></p>
         </details>
 
-        <details class="psec" data-psec="times" ${this._psecOpen['times'] ? "open" : ""}><summary><h2>Times of day</h2></summary>
-        <p class="h">Sun entity: <select data-opsel="sun_entity">${this._ids("sun").map((e) => `<option value="${esc(e)}" ${c.options.sun_entity === e ? "selected" : ""}>${esc(e)}</option>`).join("") || `<option value="sun.sun">sun.sun</option>`}</select>
-          <small>(if it is missing the first sun.* entity is used)</small></p>
-        <p class="h">The evening follows the real sunset (plus the delay set below). Five times of day are always used. Three more are optional: when one is off, the time of day before it covers it.</p>
-        <p class="h"><b>Optional times of day</b></p>
-        <label><input type="checkbox" data-xm="midday" ${xm.includes("midday") ? "checked" : ""}> Midday (otherwise part of the morning)</label>
-        <label><input type="checkbox" data-xm="goldenhour" ${xm.includes("goldenhour") ? "checked" : ""}> Sunset (otherwise part of the afternoon): from
-          <input type="number" min="10" max="180" style="width:64px" data-op="golden_minutes" value="${c.options.golden_minutes}"> min before the sunset until the evening starts; the “Sunset” time below shows today's start and can't be edited</label>
-        <label><input type="checkbox" data-xm="lateevening" ${xm.includes("lateevening") ? "checked" : ""}> Late evening (otherwise part of the evening); it must start before the night</label>
-        <p class="h" id="xmnote"></p>
-        <label><input type="checkbox" data-op="follow_dawn" ${c.options.follow_dawn ? "checked" : ""}> Morning starts at sunrise
-          <input type="number" min="-120" max="240" style="width:64px" data-op="dawn_offset" value="${c.options.dawn_offset}"> min after (negative = before); the “Morning” time below then shows today's start and can't be edited</label>
-        <label><input type="checkbox" data-op="follow_dusk" ${c.options.follow_dusk ? "checked" : ""}> Evening starts at sunset
-          <input type="number" min="-120" max="240" style="width:64px" data-op="dusk_offset" value="${c.options.dusk_offset}"> min after (negative = before); the “Evening” time below then shows today's start and can't be edited. Untick it to set the time by hand</label>
-        <p class="h" style="margin-top:12px">Each moment starts at (the night can start before or after midnight):</p>
+        <details class="psec" data-psec="times" ${this._psecOpen['times'] ? "open" : ""}><summary><h2>Times of day</h2> ${info("times of day", "Which pictures are used at which hour. Five times of day are always used, three more are optional. The coloured bar at the bottom shows the result.")}</summary>
+        <p>Sun entity <select data-opsel="sun_entity">${this._ids("sun").map((e) => `<option value="${esc(e)}" ${c.options.sun_entity === e ? "selected" : ""}>${esc(e)}</option>`).join("") || `<option value="sun.sun">sun.sun</option>`}</select>
+          ${info("sun entity", "Where sunrise and sunset come from. If it is missing, the first sun.* entity is used.")}</p>
+        <p><b>Optional times of day</b> ${info("optional times of day", `<p>When one is off, the time of day before it covers it.</p><p>Each one adds ${nx(["midday"]) - nx([])} pictures (weekdays, weekend, music and special days). You can add only some of them: where one is missing the closest picture is used.</p><p>The built-in prompts have a scene for each of them. A set with its own prompt file needs them added (Images tab, or let an AI write them, Prompts tab).</p>`)}</p>
+        <label><input type="checkbox" data-xm="midday" ${xm.includes("midday") ? "checked" : ""}> Midday ${info("midday", "When off, it is part of the morning.")}</label>
+        <label><input type="checkbox" data-xm="goldenhour" ${xm.includes("goldenhour") ? "checked" : ""}> Sunset, from
+          <input type="number" min="10" max="180" style="width:64px" data-op="golden_minutes" value="${c.options.golden_minutes}"> min before ${info("sunset", "The golden hour: from these minutes before the sunset until the evening starts. The “Sunset” time below only shows today's start. When off, it is part of the afternoon.")}</label>
+        <label><input type="checkbox" data-xm="lateevening" ${xm.includes("lateevening") ? "checked" : ""}> Late evening ${info("late evening", "It must start before the night. When off, it is part of the evening.")}</label>
+        <p class="h" id="xmcount"></p>
+        <label><input type="checkbox" data-op="follow_dawn" ${c.options.follow_dawn ? "checked" : ""}> Morning starts at sunrise +
+          <input type="number" min="-120" max="240" style="width:64px" data-op="dawn_offset" value="${c.options.dawn_offset}"> min ${info("morning at sunrise", "Minutes after the sunrise; a negative number means before. The “Morning” time below then only shows today's start. Untick it to set the time by hand.")}</label>
+        <label><input type="checkbox" data-op="follow_dusk" ${c.options.follow_dusk ? "checked" : ""}> Evening starts at sunset +
+          <input type="number" min="-120" max="240" style="width:64px" data-op="dusk_offset" value="${c.options.dusk_offset}"> min ${info("evening at sunset", "Minutes after the sunset; a negative number means before. The “Evening” time below then only shows today's start. Untick it to set the time by hand.")}</label>
+        <p style="margin-top:12px"><b>Start times</b> ${info("start times", "When each time of day starts. The night can start before or after midnight.")}</p>
         <table><tr><td></td><td><small>weekdays</small></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><small>weekends and holidays</small></td></tr>
           ${["EARLYMORNING", "MORNING", "MIDDAY", "AFTERNOON", "GOLDENHOUR", "EVENING", "LATEEVENING", "NIGHT"].map((k) => `<tr data-row="${k.toLowerCase()}"><td></td><td><input type="time" ${k === "GOLDENHOUR" ? "data-gh disabled" : `data-mo="${k}" value="${c.options.moments[k]}"`}></td><td class="fc" ${c.options.free_moments_enabled ? "" : "hidden"}><input type="time" ${k === "GOLDENHOUR" ? "data-gh disabled" : `data-mf="${k}" value="${c.options.moments_free[k]}"`}></td></tr>`).join("")}</table>
-        <label><input type="checkbox" data-op="free_moments_enabled" ${c.options.free_moments_enabled ? "checked" : ""}> Use different times on weekends and holidays</label>
+        <label><input type="checkbox" data-op="free_moments_enabled" ${c.options.free_moments_enabled ? "checked" : ""}> Different times on weekends and holidays</label>
         <div id="timeline" style="margin-top:10px"></div>
         </details>
         <p style="margin-top:28px"><button id="save">Save</button><span id="msg"></span></p>`;
@@ -1171,6 +1209,7 @@ class AvatarWeatherPanel extends HTMLElement {
     r.getElementById("cal").onchange = () => { this._updateResult(); this._updateHolidays(); };
     r.getElementById("extra").oninput = () => { this._updateResult(); this._updateExtra(); };
     r.querySelectorAll("#sd input").forEach((x) => x.addEventListener("input", () => { this._collect(); this._updateSpecial(); }));
+    r.querySelectorAll('#sd input[data-k="id"]').forEach((x) => x.addEventListener("change", () => this._fixDayIds()));
     r.querySelectorAll("[data-tb],[data-mo],[data-mf],[data-op],[data-opsel],[data-xm]").forEach((x) => x.addEventListener("input", () => {
       if (x.dataset.xm === "midday" && x.checked) this._startMidday();
       if (x.dataset.op === "free_moments_enabled") r.querySelectorAll(".fc").forEach((m) => (m.hidden = !x.checked));
@@ -1198,7 +1237,7 @@ class AvatarWeatherPanel extends HTMLElement {
     const r = this.shadowRoot, xm = this._cfg.options.extra_moments || [], lab = momLabels(xm), used = momentsInUse(xm);
     r.querySelectorAll("[data-row]").forEach((tr) => { tr.hidden = !used.includes(tr.dataset.row); tr.firstElementChild.textContent = lab[tr.dataset.row]; });
     const events = this._cfg.special_days.map((d) => d.id).filter(Boolean), n = (x) => cellNames(events, x).length;
-    r.getElementById("xmnote").textContent = `Pictures for a complete set: ${n(xm)}. Each optional time of day adds ${n(["midday"]) - n([])} (weekdays, weekend, music and special days). You can add only some of them: where one is missing the closest picture is used. The built-in prompts have a scene for each of them; a set with its own prompt file needs them added (Images tab, or let an AI write them, Prompts tab).`;
+    r.getElementById("xmcount").textContent = `Pictures for a complete set: ${n(xm)}`;
   }
 
   // Midday was off, so its time is only a placeholder: start it at 12:00, or halfway when that is not between morning and afternoon.
@@ -1311,7 +1350,7 @@ class AvatarWeatherPanel extends HTMLElement {
       td.innerHTML = !d.id ? "" : n ? `<small>${n}</small>` : "<small class='err'>none</small>";
     });
     const warns = [], ids = rows.map((d) => d.id), sets = rows.map(days);
-    rows.forEach((d, i) => { if (d.id && ids.indexOf(d.id) !== i) warns.push(`<span class="err">Duplicate id “${esc(d.id)}”.</span>`); });
+    rows.forEach((d, i) => { if (d.id && ids.indexOf(d.id) !== i) warns.push(`<span class="err">Duplicate name “${esc(d.id)}”.</span>`); });
     for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
       const A = sets[i], B = sets[j]; if (!A || !B) continue;
       const common = [...A].filter((x) => B.has(x)).length; if (!common) continue;
@@ -1446,7 +1485,7 @@ class AvatarWeatherPanel extends HTMLElement {
   }
 
   async _save() {
-    this._collect();
+    this._collect(); this._fixDayIds();
     const msg = this.shadowRoot.getElementById("msg");
     try {
       this._cfg = await this._hass.callWS({ type: "avatar_weather_card/config_set", config: this._cfg });

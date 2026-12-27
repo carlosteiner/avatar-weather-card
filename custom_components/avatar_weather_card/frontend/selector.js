@@ -325,3 +325,13 @@ export function sunriseMinutes(sun) {
   const d = new Date(((sun && sun.attributes) || {}).next_rising);
   return isFinite(d) ? d.getHours() * 60 + d.getMinutes() : null;
 }
+
+// The name of a special day is the first part of its picture names, so only a-z, 0-9 and _ are possible: "Geburtstag" -> "geburtstag",
+// "Fête d'été" -> "fete_d_ete", "Mädchentag" -> "maedchentag". A name that is already valid is returned as it is; "" when nothing usable is left.
+export function dayId(text) {
+  const s = String(text ?? "").trim();
+  if (/^[a-z0-9_]{1,32}$/.test(s)) return s;
+  const LETTERS = { "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "ł": "l", "đ": "d" };
+  return s.normalize("NFC").toLowerCase().replace(/[äöüßæœøłđ]/g, (c) => LETTERS[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9_]+/g, "_").replace(/^_+/, "").slice(0, 32).replace(/_+$/, "");
+}
