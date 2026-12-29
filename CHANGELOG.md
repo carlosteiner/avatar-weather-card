@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.17 (2026-12-29)
+- **Clock:** new card option *Time format* (`clock_format`): automatic, 12 or 24 hours (issue #6). Automatic follows the user profile and now also respects *Use system settings*; before, the card followed the language in that case.
+- **Clock:** AM/PM is written small next to the time and no longer wraps onto a second line; the hours in the forecast pop-up are short (*3 AM*) and no longer touch.
+- **Card editor:** tidier, with collapsible sections (Clock, Weather, Avatar, Music, Extra sensors) and short labels. The explanations are in a small round **i** next to each setting, as in the panel.
+- **Card editor:** new switch *Pop-up on tap*; before, changing anything in the editor removed `tap_popup: false` from the card.
+
 ## 0.3.16 (2026-12-27)
 - **Special days:** a name with capital letters, spaces or accents (*Geburtstag*) could not be saved and the error did not say why (issue #5). The name is now converted automatically (*geburtstag*) and a pop-up tells you what changed; the errors say which day and which field is wrong.
 - **Simpler panel:** the long explanations are gone from the page. A small round **i** next to the titles and settings shows them when you click it (Settings, Prompts, Images and the background editor).

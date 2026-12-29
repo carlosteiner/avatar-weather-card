@@ -10,7 +10,7 @@ A Home Assistant integration and Lovelace card that shows **an avatar dressed fo
 
 ![The card in four moments: a sunny afternoon, rain, snow and a clear night](docs/img/hero.webp)
 
-> Version 0.3.16, in active development. Bug reports and ideas are welcome in the [issues](https://github.com/carlosteiner/avatar-weather-card/issues).
+> Version 0.3.17, in active development. Bug reports and ideas are welcome in the [issues](https://github.com/carlosteiner/avatar-weather-card/issues).
 
 ## What you get
 - A sidebar **panel** to set everything up: weather sources, thresholds, times of day, holidays, special days, the pictures and the prompts to make them.
@@ -80,6 +80,7 @@ sensors:                                  # optional extra panels, up to 3
 | `layout` | `cards` | `cards` (glass panels) or `classic` (bare text) |
 | `height` | 420 | card height in px; everything scales with it |
 | `clock_size` | 1 | size of the clock and date (also in the music view) |
+| `clock_format` | `auto` | `auto` (as in the user profile), `"12"` (AM/PM) or `"24"` |
 | `show_clock` `show_details` `show_forecast` | true | parts to show |
 | `temperature_entity` `humidity_entity` | – | replace the temperature (shown value and outfit) / humidity (shown value only) of the weather sources for this card |
 | `forecast_entity` | heaviest source | weather entity for tomorrow, the next hour and the forecast pop-up |

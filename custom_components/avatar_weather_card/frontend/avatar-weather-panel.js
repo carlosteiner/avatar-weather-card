@@ -1,9 +1,9 @@
 // Avatar Weather Card - admin panel: settings, prompts, images.
-import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.16";
-import { detectColor, isOpaque, cutBackground, featherEdge, eraseStrokes, keepShapes, shape, detectPedestal, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.16";
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, momentsInUse, MUSIC_TEMPS, dayId } from "./selector.js?v=0.3.16";
-import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.16";
-const VER = "0.3.16";
+import { SHARED, parsePrompts, serializePrompts, assemble, sceneOf, baseName, DEFAULT_URL, GUIDE_URL } from "./prompts.js?v=0.3.17";
+import { detectColor, isOpaque, cutBackground, featherEdge, eraseStrokes, keepShapes, shape, detectPedestal, groundOnBothSides, hex, rgb } from "./bgcut.js?v=0.3.17";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes, momentsInUse, MUSIC_TEMPS, dayId } from "./selector.js?v=0.3.17";
+import { blobUrl, hydrate, IMAGE_API } from "./authimg.js?v=0.3.17";
+const VER = "0.3.17";
 // The cells of the Images grid (2026-11-08 reduction): 5 temperatures x 4 skies x 5 moments, snow only when cold, no cloudy at night,
 // the same cells on the weekend; music: 3 temperatures x 5 moments x weekday/weekend; special days: <id>_<moment>.
 // The finer names (freezing, heatwave, fog, wind, storm, hail, sleet, snowstorm, midday, goldenhour, lateevening) are still valid

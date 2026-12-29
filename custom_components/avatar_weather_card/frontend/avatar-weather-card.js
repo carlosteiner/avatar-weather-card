@@ -5,6 +5,7 @@
 //   temperature_entity: sensor.x  (optional: replaces the averaged temperature)
 //   humidity_entity: sensor.y     (optional)
 //   clock_size: 1                 (size of the clock and the date: 0.5 = half, 1.5 = one and a half times)
+//   clock_format: auto            ("auto" = as in the user profile, "12" = AM/PM, "24")
 //   show_clock / show_details / show_forecast: true   (the clock and date, humidity and wind, tomorrow; set false to hide)
 //   layout: cards                 ("cards" = glass panels like the web page, default; "classic" = bare text)
 //   sensors:                      (optional extra sensors, up to 3, shown as panels under the forecast)
@@ -17,10 +18,11 @@
 //   show_picture: true            (optional: show which picture was chosen and why)
 //   avatar_x: 0.74, avatar_size: 0.74   (optional: where she stands, 0-1 of the width; her height as a fraction of the card)
 // The picture is chosen by the same selector as the admin panel, from the global settings of the integration.
-import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.16";
-import { createBackground } from "./avatar-weather-background.js?v=0.3.16";
-import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.16";
-import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.16";
+import { createSelector, aggregateWeather, solarMoment, sunriseMinutes, sunsetMinutes } from "./selector.js?v=0.3.17";
+import { createBackground } from "./avatar-weather-background.js?v=0.3.17";
+import { weatherIconSVG, SENSOR_ICONS } from "./avatar-weather-icons.js?v=0.3.17";
+import { blobUrl, IMAGE_API } from "./authimg.js?v=0.3.17";
+import { clockText, clockHTML, hourText } from "./clock.js?v=0.3.17";
 
 const REFRESH_MS = 5 * 60 * 1000;   // settings and picture list
 const TICK_MS = 10 * 1000;          // the clock and the moment of the day
@@ -94,7 +96,7 @@ class AvatarWeatherCard extends HTMLElement {
   getCardSize() { return Math.max(3, Math.round((this._config ? this._config.height : 420) / 50)); }
   static getStubConfig() { return { name: "", height: 420 }; }
   // The visual editor ("Edit" on the card): loaded only when it is opened.
-  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.16"); return document.createElement("avatar-weather-card-editor"); }
+  static async getConfigElement() { await import("./avatar-weather-card-editor.js?v=0.3.17"); return document.createElement("avatar-weather-card-editor"); }
 
   set hass(hass) {
     this._hass = hass;
@@ -142,6 +144,8 @@ class AvatarWeatherCard extends HTMLElement {
       #ov > section { max-width: 56%; }
       .name { font-size: calc(var(--u) * 2); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
       #time { font-weight: 700; font-size: calc(var(--u) * 10.5 * var(--cs, 1)); line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+      #time, .npt { white-space: nowrap; }
+      .ap { font-size: .32em; font-weight: 500; letter-spacing: 0; }
       #date { margin-top: 1.2cqh; font-size: calc(var(--u) * 2.6 * var(--cs, 1)); font-weight: 300; opacity: .85; text-transform: capitalize; }
       .wb { display: flex; align-items: center; gap: calc(var(--u) * 2.5); }
       .icon { width: calc(var(--u) * 9); height: calc(var(--u) * 9); flex: none; }
@@ -330,7 +334,6 @@ class AvatarWeatherCard extends HTMLElement {
     const states = this._hass.states, o = (this._data && this._data.options) || {};
     const fahr = /F/.test(((this._hass.config || {}).unit_system || {}).temperature || "");
     const deg = (v) => (v == null || !isFinite(v) ? "–" : Math.round(fahr ? v * 9 / 5 + 32 : v) + "°");
-    const h12 = this._hass.locale && this._hass.locale.time_format === "12" ? true : this._hass.locale && this._hass.locale.time_format === "24" ? false : undefined;
     const sun = states[o.sun_entity] || states[Object.keys(states).find((k) => k.startsWith("sun."))] || null;
     const rise = sunriseMinutes(sun), set = sunsetMinutes(sun);
     const night = (d) => { const m = d.getHours() * 60 + d.getMinutes(); return rise != null && set != null ? m < rise || m >= set : m < 7 * 60 || m >= 20 * 60; };
@@ -359,7 +362,7 @@ class AvatarWeatherCard extends HTMLElement {
       const stops = pts.map((f, i) => `<stop offset="${(i / (n - 1) * 100).toFixed(1)}%" stop-color="${col(f.temperature)}"/>`).join("");
       const rain = marks.map((m) => Math.max(0, ...pts.slice(m.i, m.i + 3).map((f) => f.precipitation_probability || 0)));
       chart = `<div class="fchart">
-        <div class="fx">${marks.map((m) => at(m, esc(m.i === 0 && Math.abs(m.d - Date.now()) < 45 * 60 * 1000 ? W.now : m.d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: h12 })))).join("")}</div>
+        <div class="fx">${marks.map((m) => at(m, esc(m.i === 0 && Math.abs(m.d - Date.now()) < 45 * 60 * 1000 ? W.now : this._clock(m.d, hourText)))).join("")}</div>
         <div class="fx ics">${marks.map((m) => at(m, icon(m.f.condition, m.d))).join("")}</div>
         <div class="fplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="${X(0)}" y1="0" x2="${X(n - 1)}" y2="0">${stops}</linearGradient></defs>
           <path d="${line}L${X(n - 1).toFixed(2)} 100L${X(0).toFixed(2)} 100Z" fill="url(#fg)" opacity=".2"/>
@@ -460,8 +463,7 @@ class AvatarWeatherCard extends HTMLElement {
     // ---- the text on top, like the page: clock and date, weather, humidity and wind, tomorrow (rebuilt only when something changed)
     const lang = (this._hass.locale && this._hass.locale.language) || this._hass.language || undefined;
     const now = new Date();
-    const hour12 = this._hass.locale && this._hass.locale.time_format === "12" ? true : this._hass.locale && this._hass.locale.time_format === "24" ? false : undefined;
-    const time = now.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 });
+    const time = this._clock(now, clockHTML);
     const date = now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" });
     const tr = (key, fallback) => { const v = this._hass.localize && this._hass.localize(key); return v || fallback; };
     const condText = (k) => (k ? tr(`component.weather.entity_component._.state.${k}`, k) : "");
@@ -475,7 +477,7 @@ class AvatarWeatherCard extends HTMLElement {
     const W = WORDS[String(lang || "en").slice(0, 2)] || WORDS.en;
     const parts = [];
     if (c.name) parts.push(`<section class="name">${esc(c.name)}</section>`);
-    if (c.show_clock !== false) parts.push(`<section><div id="time">${esc(time)}</div><div id="date">${esc(date)}</div></section>`);
+    if (c.show_clock !== false) parts.push(`<section><div id="time">${time}</div><div id="date">${esc(date)}</div></section>`);
     const hum = r.state.humidity != null ? `${Math.round(r.state.humidity)}%` : "";
     const wnd = r.state.wind != null ? `${Math.round(r.state.wind)} km/h` : "";
     const lH = tr("ui.card.weather.attributes.humidity", W.humidity), lW = tr("ui.card.weather.attributes.wind_speed", W.wind);
@@ -490,7 +492,7 @@ class AvatarWeatherCard extends HTMLElement {
       let tomorrow = "tomorrow";
       try { tomorrow = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(1, "day"); } catch (e) { /* keep the English word */ }
       const hr = this._hourly;
-      const hour = cards && hr ? `<div class="hr"><div class="hl">${esc(W.nextHour)} · ${esc(new Date(hr.datetime).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12 }))}</div>
+      const hour = cards && hr ? `<div class="hr"><div class="hl">${esc(W.nextHour)} · ${esc(this._clock(new Date(hr.datetime)))}</div>
         <div class="hrow"><div class="icon">${weatherIconSVG(hr.condition)}</div><div><div class="ht">${deg(hr.temperature)}</div>${hr.precipitation > 0 ? `<div class="hc">${Math.round(hr.precipitation * 10) / 10} mm</div>` : ""}</div></div></div>` : "";
       parts.push(`<section class="fc"><span class="lbl">${esc(tomorrow)}</span><div class="icon">${weatherIconSVG(fc.condition)}</div>
         <span class="t">${deg(fc.temperature)}${fc.templow != null ? `<span class="lo">${deg(fc.templow)}</span>` : ""}</span><span class="c">${esc(condText(fc.condition))}</span>${hour}</section>`);
@@ -513,11 +515,8 @@ class AvatarWeatherCard extends HTMLElement {
   }
 
   // ---- the music view ----------------------------------------------------------
-  // the time as the user's profile wants it (language, 12 or 24 hours)
-  _clockText(d) {
-    const l = this._hass.locale || {}, hour12 = l.time_format === "12" ? true : l.time_format === "24" ? false : undefined;
-    return d.toLocaleTimeString(l.language || this._hass.language || undefined, { hour: "2-digit", minute: "2-digit", hour12 });
-  }
+  // the time as the card or the user's profile wants it (language, 12 or 24 hours); clockHTML for the big clock, with a small AM/PM
+  _clock(d, fn = clockText) { return fn(d, this._config.clock_format, this._hass.locale, this._hass.language); }
 
   _players() {
     const c = this._config;
@@ -561,7 +560,7 @@ class AvatarWeatherCard extends HTMLElement {
       if (img.dataset.asrc !== src) { img.dataset.asrc = src; blobUrl(this._hass, src).then((u) => { if (img.dataset.asrc === src) img.setAttribute("src", u); }, () => {}); }
       av.classList.add("has");
     } else av.classList.remove("has");
-    const t = sr.getElementById("npt"); if (t) t.textContent = this._clockText(new Date());
+    const t = sr.getElementById("npt"); if (t) t.innerHTML = this._clock(new Date(), clockHTML);
   }
 
   _buildMusic(st, a) {
@@ -576,7 +575,7 @@ class AvatarWeatherCard extends HTMLElement {
     const dock = this._config.music_controls === false ? "" : `<div class="tr">${b("npprev", MUSIC_ICO.prev)}${b("npplay", st.state === "playing" ? MUSIC_ICO.pause : MUSIC_ICO.play, "main")}${b("npnext", MUSIC_ICO.next)}</div>
       <div class="vo" id="npvo">${b("npmute", MUSIC_ICO.muted, "small")}${b("npvd", VOL.down, "small")}<div class="vbar" id="npvb"><div class="vfill" id="npvf"></div></div>${b("npvu", VOL.up, "small")}<span class="vpct" id="npvp"></span></div>`;
     sr.getElementById("npdock").innerHTML = dock;
-    sr.getElementById("npck").innerHTML = this._config.show_clock === false ? "" : `<div><div class="npt" id="npt">${esc(this._clockText(now))}</div><div class="npd">${esc(now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</div></div>`;
+    sr.getElementById("npck").innerHTML = this._config.show_clock === false ? "" : `<div><div class="npt" id="npt">${this._clock(now, clockHTML)}</div><div class="npd">${esc(now.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }))}</div></div>`;
     sr.getElementById("npc").innerHTML = `
       <div class="nprow"><div class="npcov">${url ? `<img src="${esc(url)}" alt="">` : `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M38 72V26l32-8v46"/><circle cx="30" cy="72" r="9"/><circle cx="62" cy="64" r="9"/></svg>`}</div>
         <div class="npi"><div class="npti">${esc(a.media_title || a.media_content_id || "")}</div><div class="npar">${esc(a.media_artist || a.media_channel || "")}</div><div class="npal">${esc(a.media_album_name || "")}</div>
